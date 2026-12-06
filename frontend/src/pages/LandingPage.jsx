@@ -79,7 +79,7 @@ export default function LandingPage() {
             <p className="eyebrow">How it works</p>
             <h2 id="workflow-title">From scattered evidence to a plan you can act on</h2>
             <p>
-              Six connected steps. Every score, gap and roadmap step is derived from the same
+              Seven connected steps. Every score, gap and roadmap step is derived from the same
               curated skill model — nothing is invented for display.
             </p>
           </div>

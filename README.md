@@ -266,12 +266,16 @@ cd backend
 # Preview planned inserts without writing
 python scripts/seed_demo_data.py --dry-run
 
-# Seed SQLite directly, or pass --confirm-production for PostgreSQL / Neon
-python scripts/seed_demo_data.py --confirm-production
+# Seed a local SQLite database only (check DATABASE_URL first)
+python scripts/seed_demo_data.py
 ```
 
 Generated passwords are stored locally in the gitignored `DEMO_CREDENTIALS.txt` file and are never
-printed to the terminal or committed.
+printed to the terminal or committed. Existing accounts with matching demo emails are skipped entirely,
+including their profiles and relationships. A partially completed run will not fill in missing data for
+existing accounts; use a fresh isolated demo database rather than modifying those users. PostgreSQL
+requires `--confirm-production`; never use it against production without explicit approval. Keep the
+credentials file private and do not use a shared machine.
 
 ### Optional PostgreSQL and Neo4j
 

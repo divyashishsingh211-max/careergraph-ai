@@ -13,6 +13,7 @@ Usage (from ``backend/``):
 from __future__ import annotations
 
 import argparse
+import os
 import secrets
 import string
 import sys
@@ -47,7 +48,7 @@ from app.services.roadmap_service import (  # noqa: E402
     get_active_roadmap,
     update_step_state,
 )
-from app.utils.security import hash_password  # noqa: E402
+from app.utils.security import hash_password, verify_password  # noqa: E402
 
 DEFAULT_CREDENTIALS_PATH = PROJECT_ROOT / "DEMO_CREDENTIALS.txt"
 
@@ -440,7 +441,7 @@ def _seed_roadmap(db: Session, user: User, target_role: str, progress_items: Lis
     return True
 
 
-def _write_credentials_file(path: Path, entries: List[Tuple[str, str, str, str]]) -> None:
+def _write_credentials_file(path: Path, entries: List[Tuple[str, str, str, str]], users: Dict[str, User]) -> None:
     existing_passwords: Dict[str, str] = {}
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -448,8 +449,13 @@ def _write_credentials_file(path: Path, entries: List[Tuple[str, str, str, str]]
                 continue
             head, pwd = line.split("| password: ", 1)
             email_token = head.strip().split()[-1]
-            if pwd and not pwd.startswith("(existing account preserved"):
-                existing_passwords[email_token] = pwd
+            user = users.get(email_token)
+            if user and pwd and not pwd.startswith("("):
+                try:
+                    if verify_password(pwd, user.hashed_password):
+                        existing_passwords[email_token] = pwd
+                except (ValueError, TypeError):
+                    pass
 
     lines = [
         "# CareerGraph AI — Synthetic Demo Credentials (LOCAL ONLY — DO NOT COMMIT)",
@@ -459,7 +465,18 @@ def _write_credentials_file(path: Path, entries: List[Tuple[str, str, str, str]]
     for role, target_or_domain, email, secret_note in entries:
         final_secret = existing_passwords.get(email, secret_note) if secret_note.startswith("(") else secret_note
         lines.append(f"[{role}] ({target_or_domain}) {email} | password: {final_secret}")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            file.write("\n".join(lines) + "\n")
+    except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise
 
 
 def run_seed(
@@ -502,12 +519,6 @@ def run_seed(
                 summary["roadmaps_created"] += 1
             else:
                 summary["students_reused"] += 1
-                if db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first() is None:
-                    summary["student_profiles_created"] += 1
-                if db.query(AssessmentAttempt).filter(AssessmentAttempt.user_id == user.id).first() is None:
-                    summary["assessments_created"] += 1
-                if get_active_roadmap(db, user) is None:
-                    summary["roadmaps_created"] += 1
 
         for spec in DEMO_ALUMNI:
             user = existing_users.get(spec["email"])
@@ -516,25 +527,13 @@ def run_seed(
                 summary["alumni_profiles_created"] += 1
             else:
                 summary["alumni_reused"] += 1
-                if db.query(AlumniProfile).filter(AlumniProfile.user_id == user.id).first() is None:
-                    summary["alumni_profiles_created"] += 1
 
         for req in DEMO_MENTORSHIPS:
             s_user = existing_users.get(req["student_email"])
             a_user = existing_users.get(req["alumni_email"])
-            if s_user is None or a_user is None:
+            # Existing accounts are never used to create demo relationships.
+            if s_user is None and a_user is None:
                 summary["mentorship_requests_created"] += 1
-            else:
-                exists = (
-                    db.query(MentorshipRequest)
-                    .filter(
-                        MentorshipRequest.student_id == s_user.id,
-                        MentorshipRequest.alumni_id == a_user.id,
-                    )
-                    .first()
-                )
-                if exists is None:
-                    summary["mentorship_requests_created"] += 1
         return summary
 
     credential_entries: List[Tuple[str, str, str, str]] = []
@@ -566,6 +565,7 @@ def run_seed(
             credential_entries.append(
                 ("alumni", spec["job_title"], spec["email"], "(existing account preserved)")
             )
+            continue
 
         if db.query(AlumniProfile).filter(AlumniProfile.user_id == user.id).first() is None:
             upsert_alumni_profile(
@@ -611,6 +611,7 @@ def run_seed(
             credential_entries.append(
                 ("student", spec["target_role"], spec["email"], "(existing account preserved)")
             )
+            continue
 
         if db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first() is None:
             upsert_student_profile(
@@ -638,6 +639,8 @@ def run_seed(
 
     # 3. Seed mentorship requests using matching + request lifecycle services.
     for req in DEMO_MENTORSHIPS:
+        if req["student_email"] in existing_users or req["alumni_email"] in existing_users:
+            continue
         student = users_by_email[req["student_email"]]
         alumni = users_by_email[req["alumni_email"]]
         existing_req = (
@@ -659,7 +662,7 @@ def run_seed(
         summary["mentorship_requests_created"] += 1
 
     if credentials_path is not None:
-        _write_credentials_file(credentials_path, credential_entries)
+        _write_credentials_file(credentials_path, credential_entries, users_by_email)
 
     return summary
 

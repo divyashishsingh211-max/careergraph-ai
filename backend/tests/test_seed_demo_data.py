@@ -178,3 +178,23 @@ def test_seed_demo_data_preserves_existing_users_and_is_idempotent(
 
         reqs = client.get("/mentorship/requests", headers=headers)
         assert reqs.status_code == 200
+
+
+def test_existing_demo_email_is_never_populated_or_linked(db_session, tmp_path):
+    spec = DEMO_STUDENTS[0]
+    existing = User(email=spec['email'], full_name='Existing account',
+                    hashed_password=hash_password('ExistingPassword123!'),
+                    role=UserRole.STUDENT, is_active=True, is_verified=True)
+    db_session.add(existing)
+    db_session.commit()
+    credentials = tmp_path / 'credentials.txt'
+    credentials.write_text(f"[student] (old) {spec['email']} | password: stale-password\n")
+    preview = run_seed(db=db_session, dry_run=True, credentials_path=credentials)
+    result = run_seed(db=db_session, credentials_path=credentials)
+    assert preview['student_profiles_created'] == result['student_profiles_created'] == 9
+    assert db_session.query(StudentProfile).filter_by(user_id=existing.id).count() == 0
+    assert db_session.query(AssessmentAttempt).filter_by(user_id=existing.id).count() == 0
+    assert db_session.query(Roadmap).filter_by(user_id=existing.id).count() == 0
+    assert db_session.query(MentorshipRequest).filter_by(student_id=existing.id).count() == 0
+    assert 'stale-password' not in credentials.read_text()
+    assert credentials.stat().st_mode & 0o777 == 0o600

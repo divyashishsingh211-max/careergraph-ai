@@ -15,7 +15,7 @@ starts the API. Treat it as a demonstration, not a production SLA.
 | API documentation | <https://careergraph-ai-api-3f1w.onrender.com/docs> |
 | Database | Neon PostgreSQL, `production` branch |
 
-- Render deploys the `main` branch automatically. The hosted instance was verified on 2026-12-06;
+- Render was configured to deploy the `main` branch automatically. The hosted instance was previously verified on 2026-12-06;
   later commits trigger a new Render deploy.
 - The Vercel project is currently deployed with the Vercel CLI from `frontend/`. GitHub
   auto-connect failed during setup, so a push does **not** create a Vercel deployment until Git
@@ -29,8 +29,8 @@ starts the API. Treat it as a demonstration, not a production SLA.
 - The live API uses `GRAPH_BACKEND=memory` and has no OpenRouter key, so the advisor returns its
   deterministic cited fallback. GitHub verification depends on GitHub's public API and can return
   `503` when Render's shared IP is rate-limited.
-- Synthetic end-to-end accounts were removed after verification. The demo contains no real user
-  data.
+- Synthetic end-to-end accounts were reported removed after earlier verification. Do not assume
+  the current database is empty; check the live environment before any data operation.
 
 ## Supported architecture
 
