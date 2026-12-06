@@ -91,6 +91,11 @@ def _evidence_from_results(results: Optional[Dict[str, Any]]) -> List[SkillEvide
 
 def serialize_attempt(attempt: AssessmentAttempt) -> AssessmentAttemptResponse:
     results = attempt.results or {}
+    skills = _evidence_from_results(attempt.results)
+    weak_skills = sorted(
+        (skill for skill in skills if not skill.passed),
+        key=lambda skill: (skill.score_percent, skill.skill.lower()),
+    )
     return AssessmentAttemptResponse(
         id=attempt.id,
         user_id=attempt.user_id,
@@ -101,7 +106,8 @@ def serialize_attempt(attempt: AssessmentAttempt) -> AssessmentAttemptResponse:
         passed=attempt.passed,
         correct_count=attempt.correct_count,
         total_count=attempt.total_count,
-        skills=_evidence_from_results(attempt.results),
+        skills=skills,
+        weak_skills=weak_skills,
         passed_skills=list(results.get("passed_skills", [])),
         started_at=attempt.started_at,
         completed_at=attempt.completed_at,
@@ -285,10 +291,35 @@ def grade_attempt(
             "review the explanations and try again."
         )
 
+    weak_skills = sorted(
+        (skill for skill in evidence if not skill.passed),
+        key=lambda skill: (skill.score_percent, skill.skill.lower()),
+    )
+    if weak_skills:
+        weakest = ", ".join(
+            f"{skill.skill} ({skill.score_percent}%)" for skill in weak_skills[:3]
+        )
+        explanation += f" Focus first on: {weakest}."
+    recommended_next_steps = [
+        (
+            f"Review {skill.skill}: {skill.correct}/{skill.total} correct "
+            f"({skill.score_percent}%). Read the question explanations below, "
+            "then retry the assessment."
+        )
+        for skill in weak_skills
+    ]
+    if weak_skills:
+        recommended_next_steps.append(
+            "Curated study links and practice projects are available per skill "
+            "from GET /career/learning-resources."
+        )
+
     return AssessmentResultResponse(
         attempt=serialize_attempt(attempt),
         results=results,
         suggested_skills=passed_skills,
+        weak_skills=weak_skills,
+        recommended_next_steps=recommended_next_steps,
         explanation=explanation,
         disclaimer=ASSESSMENT_DISCLAIMER,
     )

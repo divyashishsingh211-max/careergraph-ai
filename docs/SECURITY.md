@@ -28,6 +28,29 @@ claim of a security audit or certification.
   server-side session revocation list in the current implementation.
 - Missing, malformed or expired tokens return `401`.
 
+## Rate limiting and response headers
+
+The API applies an in-process sliding-window limiter to authentication, uploads, advisor requests,
+data-mutating routes and the general career/graph API. Limits and windows are configurable through
+`RATE_LIMIT_*` environment variables. A blocked request returns `429` with `Retry-After` and
+`X-RateLimit-*` headers.
+
+- State is per API process. With multiple workers or replicas the effective limit is multiplied;
+  enforce the same policy at the reverse proxy or a shared store for a multi-instance deployment.
+- State is lost on restart. The limiter mitigates abuse; it is not billing or accounting.
+- `X-Forwarded-For` is used only when the direct peer matches `TRUSTED_PROXY_IPS` and
+  `TRUST_PROXY_HEADERS=true`. The bucket key is the nearest untrusted hop, walking the chain from
+  right to left, so a client-supplied left-most entry cannot choose its own bucket. Leave proxy
+  trust disabled when the API is directly reachable, or a client can choose its own bucket key.
+- `/health`, `/docs`, `/redoc`, `/openapi.json` and `/metrics` are exempt from application limits.
+
+Every response also carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`,
+`Cross-Origin-Opener-Policy: same-origin` and `Content-Security-Policy: frame-ancestors 'none'`.
+Production responses add HSTS. The API does not set a full script/style CSP because `/docs` loads
+Swagger UI assets and the frontend is served separately; set the frontend CSP at the static host or
+proxy after testing it against the built bundle and any self-hosted fonts.
+
 ## Authorization and user-data isolation
 
 - Roles are enforced on protected routes: student, alumni and admin capabilities are not
@@ -77,21 +100,28 @@ claim of a security audit or certification.
   mode/notice.
 - Citation validation reduces obvious fabrication; it is not a truth guarantee. The displayed
   excerpts and limitations remain part of the response.
-- There is no application-level per-user LLM quota. If a paid provider is enabled for a public
-  deployment, add rate limiting, request caps, spend alarms and a kill switch at the API gateway.
+- There is no application-level per-user LLM quota. The advisor does have an in-process
+  rate-limit bucket, but a public deployment should still add provider spend caps, alarms and a
+  kill switch at the gateway.
 
 ## Deployment hardening checklist
 
 - Set `DEBUG=False`, `ENVIRONMENT=production`, a strong `SECRET_KEY` and exact `CORS_ORIGINS`.
 - Serve the frontend and API over HTTPS; do not expose the development Vite server.
 - Put the API behind a reverse proxy that enforces request-size limits, rate limits and timeouts.
+  The application has its own in-process limits, but proxy limits remain necessary for
+  multi-worker deployments and connection-level abuse.
+- Set `TRUST_PROXY_HEADERS=true` and a precise `TRUSTED_PROXY_IPS` list only when the API is
+  reachable exclusively through that proxy; otherwise leave both at their safe defaults.
 - Use a least-privilege database account; do not use the development Compose credentials in
   production.
 - Restrict Neo4j network access and use a dedicated password when the adapter is enabled.
 - Keep `/docs` and `/openapi.json` behind appropriate access policy if exposing them is not
   intended.
-- Add security headers at the proxy: CSP, HSTS, `X-Content-Type-Options`, frame restrictions and a
-  referrer policy.
+- Add security headers at the proxy for the static frontend: a tested CSP, HSTS,
+  `X-Content-Type-Options`, frame restrictions and a referrer policy. The API already sends
+  conservative baseline headers; a full CSP is intentionally left to the frontend layer because
+  `/docs` and third-party font requests would otherwise break.
 - Back up PostgreSQL/SQLite data, Neo4j data and uploaded files; test restore procedures.
 - Monitor authentication failures, 5xx responses, GitHub rate-limit responses, provider failures
   and unexpected LLM spend.
@@ -111,9 +141,12 @@ There is no bug-bounty program or response-time guarantee.
 - No formal security audit, penetration test or compliance certification has been performed.
 - No MFA, password reset, refresh-token rotation, audit log, per-user LLM quota or WAF is included.
 - Public registration is restricted to `student` and `alumni` roles; an `admin` role supplied to
-  the API is rejected with `422`. Admin accounts must be provisioned out-of-band. Authentication
-  has no application-level throttling, so add rate limits at the proxy or API gateway before
-  exposing the service.
+  the API is rejected with `422`. Admin accounts must be provisioned out-of-band. Application-level
+  rate limits exist but are per process; a multi-worker deployment must add shared limits at the
+  proxy or a shared store.
+- Live opportunity search makes an outbound HTTPS request to Jobicy on a cache miss. The
+  integration validates listing URLs, strips HTML and caches responses, but listing contents are
+  third-party data and are not verified by CareerGraph AI.
 - JWT in `localStorage` is exposed to XSS; deployment CSP and dependency hygiene are essential.
 - The public GitHub integration is unauthenticated and subject to GitHub's 60-request/hour IP rate
   limit.
@@ -127,5 +160,6 @@ There is no bug-bounty program or response-time guarantee.
 
 - [Architecture](ARCHITECTURE.md)
 - [Deployment](DEPLOYMENT.md)
+- [MCP server](MCP.md)
 - [Testing](TESTING.md)
 - [Contributing](../CONTRIBUTING.md)

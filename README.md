@@ -80,10 +80,13 @@ Screenshot provenance and the synthetic-data note are documented in
 | Skill-gap analysis | Implemented | Occupations with weighted required/optional skills and per-skill contributions |
 | Career readiness | Implemented | Deterministic weighted coverage, band, explanation and disclaimers |
 | Occupation reference data | Implemented | Attributed ESCO 1.2.1 subset with genuine URIs and skills, plus an attributed O*NET 31.0 IT subset |
-| Occupation recommendations | Implemented | Transparent TF-IDF lexical baseline over O*NET text, evidence terms and a clear non-probability disclaimer |
+| Occupation recommendations | Implemented | Transparent TF-IDF lexical baseline over O*NET text, per-result evidence and a reproducible retrieval evaluation |
+| Learning resources | Implemented | 43 curated skill profiles with official/free study links, practice projects and prerequisites, attached to roadmap steps |
+| Live remote opportunities | Implemented | Cached, attributed Jobicy search with skill-overlap ordering; no invented listings when the provider is unavailable |
+| Read-only MCP server | Implemented locally | Stdlib stdio JSON-RPC tools over curated datasets; no accounts, resumes or writes |
 | Skill graph | Implemented | Curated prerequisites, bounded traversal, cycle checks, in-memory and optional Neo4j adapters |
-| Learning roadmap | Implemented | Prerequisite-ordered steps, persisted progress, refresh and partial-roadmap warnings |
-| Assessments | Implemented | Curated question bank, exact grading, per-skill review, evidence-only confirmation |
+| Learning roadmap | Implemented | Prerequisite-ordered steps, recommended study material, persisted progress, refresh and partial-roadmap warnings |
+| Assessments | Implemented | Curated question bank, exact grading, per-skill review, weak-skill study guidance and evidence-only confirmation |
 | GitHub evidence | Implemented | Public unauthenticated GitHub REST API, fork exclusion, deterministic detected-skill suggestions |
 | LinkedIn | Self-declared only | URL is stored and never shown as verified |
 | Alumni matching and mentorship | Implemented | Itemized deterministic ranking, requests, capacity-enforced acceptance |
@@ -310,6 +313,11 @@ Security and deployment details are in [`docs/SECURITY.md`](docs/SECURITY.md) an
 # Backend
 cd backend
 python -m pytest -q
+python -m pytest -q tests/test_mcp_server.py
+python scripts/import_esco_occupations.py --check
+python scripts/import_onet_it_occupations.py --check
+python scripts/evaluate_recommender.py --check
+python scripts/smoke_api.py
 python -m pip check
 
 # Frontend
@@ -321,13 +329,15 @@ npm run build
 
 ### Verified results
 
-The last application-code verification (2026-12-05) recorded:
+The last application-code verification (2026-12-06) recorded:
 
-- **389 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
+- **429 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
   tests; those passed in the GitHub Actions integration job against disposable service containers.
-- **62 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
-- `pip check` reported no broken requirements and `npm audit --audit-level=high` reported
-  0 vulnerabilities at the time of the run.
+- **65 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
+- `pip check` reported no broken requirements and `npm audit --omit=dev` reported 0 vulnerabilities
+  at the time of the run.
+- ESCO/O*NET `--check` imports, `alembic check`, the recommender evaluation floors and a live local
+  HTTP smoke flow all passed.
 - Live PostgreSQL 16 migration/round-trip tests and Neo4j 5.24 adapter tests passed in the
   `integration` job.
 
@@ -371,8 +381,13 @@ careergraph-ai/
 
 - **No hosted demo.** This repository does not claim a live URL, uptime or production deployment.
 - **Optional paid LLM.** OpenRouter is disabled by default. A live provider call has not been
-  verified without a key. If enabled, add gateway rate limiting, spend caps and monitoring; the
-  application has no per-user LLM quota.
+  verified without a key. If enabled, add gateway spend caps and monitoring; the in-process
+  rate-limit bucket is coarse and there is no per-user LLM quota.
+- **Opportunity listings are third party.** Jobicy results are cached, attributed and linked
+  unchanged; CareerGraph AI does not verify employers, salaries or whether a listing is still open.
+  The skill-overlap number is a deterministic coverage heuristic, not a hiring probability.
+- **Learning links are curated, not accredited.** Completing a resource does not grant a
+  certificate or prove competence, and external links are not automatically availability-checked.
 - **Lexical retrieval, not semantic search.** The advisor uses a small curated corpus and BM25. It
   is not web search, embedding search or a general-purpose knowledge base. Paraphrases outside the
   query-expansion map may be refused.
@@ -387,8 +402,9 @@ careergraph-ai/
   testing are not claimed.
 - **Authentication limitations.** JWT is stored in `localStorage`; there is no MFA, password reset,
   refresh-token rotation or per-user LLM quota. Public registration is limited to student/alumni
-  roles and rejects `admin` with `422`; add authentication throttling before exposing the app to
-  untrusted users. Review [`docs/SECURITY.md`](docs/SECURITY.md) before a public deployment.
+  roles and rejects `admin` with `422`. Application-level rate limits are per process, so a
+  multi-worker deployment must also enforce shared limits at the proxy. Review
+  [`docs/SECURITY.md`](docs/SECURITY.md) before a public deployment.
 
 ## License
 
@@ -409,6 +425,7 @@ Contribution guidance, branch/PR expectations, test requirements and secret-hand
 - [API reference](docs/API.md)
 - [Development setup](docs/DEVELOPMENT.md)
 - [Testing and quality](docs/TESTING.md)
+- [Read-only MCP server](docs/MCP.md)
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Changelog](CHANGELOG.md)

@@ -104,6 +104,13 @@ export const careerAPI = {
   // Transparent TF-IDF lexical baseline over the versioned O*NET subset.
   getRecommendations: (limit = 5) =>
     api.get('/career/recommendations', { params: { limit } }),
+  // Live remote listings from Jobicy's public API (attributed, cached).
+  getOpportunities: (params = {}) =>
+    api.get('/career/opportunities', { params }),
+  // Curated official/free learning resources for the skill taxonomy.
+  getLearningResources: () => api.get('/career/learning-resources'),
+  getLearningResource: (slug) =>
+    api.get(`/career/learning-resources/${encodeURIComponent(slug)}`),
 }
 
 // ─── Skill Graph endpoints (Phase 5A) ────────────────────────────────────────

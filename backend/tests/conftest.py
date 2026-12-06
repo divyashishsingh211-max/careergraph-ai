@@ -2,6 +2,12 @@
 Shared pytest configuration and database fixtures.
 """
 
+import os
+
+# The middleware has dedicated tests; disable it for the rest of the suite so
+# hundreds of logins from the same TestClient address do not share one bucket.
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

@@ -10,6 +10,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.learning import LearningResourceLink
+
 
 class PrerequisiteItem(BaseModel):
     skill: str
@@ -50,6 +52,9 @@ class RoadmapStep(BaseModel):
     is_mastered: bool = False
     prerequisites: List[str] = []
     reason: str = ""
+    preferred_resource: Optional[LearningResourceLink] = None
+    learning_resources: List[LearningResourceLink] = []
+    practice_projects: List[str] = []
 
 
 class RoadmapProgress(BaseModel):

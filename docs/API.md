@@ -68,6 +68,9 @@ Readiness is a weighted coverage metric, not a probability of employment.
 | GET | `/career/esco/occupations` | ESCO occupation subset with real ESCO URIs and codes | Yes |
 | GET | `/career/esco/occupations/{key}` | ESCO occupation with genuine essential/optional skill links | Yes |
 | GET | `/career/recommendations` | Rank O*NET IT occupations against the current student's evidence | Student |
+| GET | `/career/opportunities` | Live remote listings from Jobicy with skill-overlap evidence; filters: `query`, `geo`, `industry`, `level`, `type`, `limit` | Student |
+| GET | `/career/learning-resources` | Skills with curated study material | Student |
+| GET | `/career/learning-resources/{slug}` | Curated resources, practice projects and prerequisites for one skill | Student |
 
 `/career/recommendations` accepts `limit` from 1 to 20. It uses the authenticated student's latest
 resume text (never returned or logged), confirmed profile skills and target role. Ranking is a
@@ -77,7 +80,18 @@ O*NET-SOC codes and attribution.
 
 Similarity is bounded in `[0, 1]` and measures **lexical overlap only**. It is not a trained model,
 a probability of employment or a qualification judgement. If there is not enough readable input,
-the endpoint returns `400` instead of inventing results.
+the endpoint returns `400` instead of inventing results. Each result includes a human-readable
+`evidence_summary` derived from shared terms and O*NET software examples.
+
+`/career/opportunities` queries Jobicy's public remote-jobs API. Results are cached in process for
+ten minutes, always carry the Jobicy source/attribution and link to the original listing, and return
+an unavailable/empty payload (HTTP 200) when the provider cannot be reached. `match_score` is the
+share of detected listing skills already on the student's profile; it is an ordering heuristic, not
+a hiring probability. A stale cache may be served with `stale=true` and an explicit notice.
+
+`/career/learning-resources/{slug}` returns links from official documentation or named free
+providers plus self-directed practice projects. Links are not automatically availability-checked;
+completing a resource does not grant a certificate or prove competence.
 
 The checked-in snapshots are subsets, not the complete datasets:
 
@@ -107,7 +121,9 @@ catalog and are never relabelled as curated data.
 | POST | `/roadmap/{roadmap_id}/steps` | Update one step's progress | Student |
 | POST | `/roadmap/refresh` | Regenerate from current skills and target role | Student |
 
-Roadmap endpoints are ownership-scoped. Requesting another user's roadmap returns `404`.
+Roadmap endpoints are ownership-scoped. Requesting another user's roadmap returns `404`. Each step
+includes `preferred_resource`, `learning_resources` and `practice_projects` from the curated
+learning catalog; these are study suggestions, not certificates or proof of competence.
 
 ## Skill assessments
 
@@ -120,7 +136,9 @@ Roadmap endpoints are ownership-scoped. Requesting another user's roadmap return
 | POST | `/assessments/attempts/{id}/submit` | Grade an attempt deterministically | Student |
 | POST | `/assessments/attempts/{id}/confirm-skills` | Add skills passed in that attempt | Student |
 
-A pass suggests evidence; the student confirms what is added. It is not a certification.
+A pass suggests evidence; the student confirms what is added. It is not a certification. Grading
+returns `weak_skills` (per-skill score and pass state) and `recommended_next_steps` that point to
+the learning-resource catalog. Attempt history exposes the same weak-skill evidence.
 
 ## Alumni matching and mentorship
 
@@ -166,6 +184,19 @@ route does not accept a user ID, resume payload or arbitrary prompt context.
 The response's `llm_used` is exactly `mode == "llm"`. When no key is configured, the backend uses
 `grounded_extractive` and still returns cited source cards. When a model response fails citation or
 link validation, the same deterministic fallback is used with an explicit notice.
+
+## Read-only MCP server
+
+The API does not expose an MCP endpoint. The repository includes a separate local stdio MCP
+process with read-only tools over the curated datasets:
+
+```bash
+cd backend
+python -m app.mcp_server
+```
+
+It has no database, user-account or write access. Protocol subset, tools and security boundaries
+are documented in [MCP](MCP.md).
 
 ## Error handling
 

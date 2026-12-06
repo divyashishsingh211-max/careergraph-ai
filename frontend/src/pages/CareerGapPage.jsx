@@ -44,6 +44,11 @@ export default function CareerGapPage() {
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
+  const [oppQuery, setOppQuery] = useState('')
+  const [oppType, setOppType] = useState('')
+  const [opportunities, setOpportunities] = useState(null)
+  const [oppLoading, setOppLoading] = useState(false)
+  const [oppError, setOppError] = useState(null)
 
   const runAnalysis = useCallback(async (occupation) => {
     setLoading(true)
@@ -108,6 +113,36 @@ export default function CareerGapPage() {
   // Resolve the selected display name (fall back to the raw value).
   const selectedOption = occupations.find((o) => o.key === selected)
   const suggested = recommendations?.recommendations?.slice(0, 3) || []
+
+  const searchOpportunities = async (event) => {
+    event.preventDefault()
+    setOppLoading(true)
+    setOppError(null)
+    try {
+      const params = { limit: 5 }
+      if (oppQuery.trim()) params.query = oppQuery.trim()
+      if (oppType) params.type = oppType
+      const res = await careerAPI.getOpportunities(params)
+      setOpportunities(res.data)
+    } catch (err) {
+      setOpportunities(null)
+      setOppError(formatApiError(err, 'Failed to load live remote opportunities.'))
+    } finally {
+      setOppLoading(false)
+    }
+  }
+
+  const formatSalary = (salary) => {
+    if (!salary || (salary.minimum == null && salary.maximum == null)) return null
+    const number = (value) => (value == null ? null : Number(value).toLocaleString())
+    const range =
+      salary.minimum != null && salary.maximum != null
+        ? `${number(salary.minimum)} – ${number(salary.maximum)}`
+        : number(salary.minimum ?? salary.maximum)
+    const currency = salary.currency ? ` ${salary.currency}` : ''
+    const period = salary.period ? ` / ${salary.period}` : ''
+    return `${range}${currency}${period}`
+  }
 
   return (
     <div className="page-container">
@@ -227,6 +262,160 @@ export default function CareerGapPage() {
             </p>
           </section>
         )}
+
+        {/* Live remote listings from Jobicy's public API. Results are always
+            attributed and link to the original listing; nothing is fabricated
+            when the provider is unavailable. */}
+        <section
+          className="card"
+          data-testid="live-opportunities"
+          aria-labelledby="opportunities-heading"
+          style={{ marginBottom: '1.5rem' }}
+        >
+          <div className="spread" style={{ gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+            <h2 id="opportunities-heading" style={{ fontSize: '1rem', fontWeight: 700 }}>
+              Live remote opportunities
+            </h2>
+            <span className="badge badge-neutral">Jobicy</span>
+          </div>
+          <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '0.875rem' }}>
+            Search current remote listings from Jobicy&apos;s public API. The skill-overlap
+            number is a deterministic coverage heuristic, not a hiring probability.
+          </p>
+
+          <form onSubmit={searchOpportunities}>
+            <label className="label" htmlFor="opportunity-query">
+              Role or skill keyword
+            </label>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <input
+                id="opportunity-query"
+                className="input"
+                style={{ maxWidth: '320px' }}
+                value={oppQuery}
+                onChange={(e) => setOppQuery(e.target.value)}
+                placeholder="e.g. python, data analyst"
+                maxLength={140}
+              />
+              <select
+                className="input"
+                aria-label="Employment type"
+                style={{ maxWidth: '200px' }}
+                value={oppType}
+                onChange={(e) => setOppType(e.target.value)}
+              >
+                <option value="">Any type</option>
+                <option value="internship">Internship</option>
+                <option value="full-time">Full-time</option>
+                <option value="part-time">Part-time</option>
+                <option value="contract">Contract</option>
+              </select>
+              <button type="submit" className="btn btn-primary" disabled={oppLoading}>
+                {oppLoading ? 'Searching…' : 'Search live roles'}
+              </button>
+            </div>
+          </form>
+
+          {oppError && (
+            <div className="alert alert-error" role="alert" style={{ marginTop: '0.875rem' }}>
+              {oppError}
+            </div>
+          )}
+
+          {opportunities && !opportunities.available && (
+            <div className="alert alert-info" role="status" style={{ marginTop: '0.875rem' }}>
+              {opportunities.notice}{' '}
+              <a href="https://jobicy.com" target="_blank" rel="noopener noreferrer">
+                Browse Jobicy directly
+              </a>
+              .
+            </div>
+          )}
+
+          {opportunities?.available && opportunities.items.length > 0 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '0.75rem',
+                marginTop: '0.875rem',
+              }}
+            >
+              {opportunities.items.map((item) => {
+                const salary = formatSalary(item.salary)
+                return (
+                  <div key={item.id} className="surface-muted" data-testid={`opportunity-${item.id}`}>
+                    <div className="spread" style={{ gap: '0.5rem', alignItems: 'flex-start' }}>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${item.title} on Jobicy (opens in a new tab)`}
+                        style={{ fontWeight: 600, fontSize: '0.9rem' }}
+                      >
+                        {item.title}
+                      </a>
+                      <span className="badge badge-info">{item.match_score}% skill overlap</span>
+                    </div>
+                    <div className="tiny muted" style={{ marginTop: '0.2rem' }}>
+                      {item.company} · {item.location}
+                    </div>
+                    {item.employment_types?.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.4rem' }}>
+                        {item.employment_types.map((type) => (
+                          <span key={type} className="badge badge-medium">
+                            {type}
+                          </span>
+                        ))}
+                        {item.level && <span className="badge badge-info">{item.level}</span>}
+                      </div>
+                    )}
+                    {item.excerpt && (
+                      <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginTop: '0.45rem' }}>
+                        {item.excerpt}
+                      </p>
+                    )}
+                    {item.match_explanation && (
+                      <p className="tiny" style={{ marginTop: '0.4rem', color: 'var(--color-text-muted)' }}>
+                        {item.match_explanation}
+                      </p>
+                    )}
+                    {salary && (
+                      <p className="tiny" style={{ marginTop: '0.3rem' }}>
+                        Listed salary: {salary}
+                      </p>
+                    )}
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tiny"
+                      style={{ display: 'inline-block', marginTop: '0.5rem' }}
+                    >
+                      View original listing on Jobicy
+                    </a>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {opportunities?.available && opportunities.items.length === 0 && (
+            <p style={{ marginTop: '0.875rem', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+              {opportunities.notice || 'No live remote listings matched these filters.'}
+            </p>
+          )}
+
+          {opportunities && (
+            <p style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+              {opportunities.attribution}{' '}
+              <a href={opportunities.source_url} target="_blank" rel="noopener noreferrer">
+                Jobicy
+              </a>
+              . {opportunities.disclaimer}
+            </p>
+          )}
+        </section>
 
         {loading && (
           <div className="card" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>

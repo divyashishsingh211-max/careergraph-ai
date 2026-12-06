@@ -18,6 +18,7 @@ vi.mock('../services/api', () => ({
     getOccupation: vi.fn(),
     getGapAnalysis: vi.fn(),
     getRecommendations: vi.fn(),
+    getOpportunities: vi.fn(),
   },
   profileAPI: { getMeProfile: vi.fn() },
   formatApiError: (_e, fallback) => fallback,
@@ -75,6 +76,46 @@ const RECOMMENDATIONS = {
       onet_url: 'https://www.onetonline.org/link/summary/15-1252.00',
     },
   ],
+}
+
+const OPPORTUNITIES = {
+  available: true,
+  stale: false,
+  cached: false,
+  fetched_at: '2026-12-06T05:40:00+00:00',
+  source: 'Jobicy',
+  source_url: 'https://jobicy.com',
+  documentation_url: 'https://jobi.cy/apidocs',
+  attribution: 'Remote job listings are provided by Jobicy and link to the original Jobicy listing. Jobicy is credited as the source.',
+  returned_count: 1,
+  items: [
+    {
+      id: 101,
+      source: 'Jobicy',
+      title: 'Junior Python Developer',
+      company: 'Example Remote Ltd',
+      location: 'APAC',
+      remote: true,
+      employment_types: ['Full-Time'],
+      level: 'Junior',
+      industries: ['Software Engineering'],
+      url: 'https://jobicy.com/jobs/101-junior-python-developer',
+      excerpt: 'Build APIs with Python and SQL.',
+      salary: { minimum: 12000, maximum: 18000, currency: 'USD', period: 'yearly' },
+      published_at: '2026-12-05T10:00:00+00:00',
+      expires_at: null,
+      detected_skills: ['Python', 'SQL', 'Docker'],
+      matched_skills: ['Python', 'SQL'],
+      missing_skills: ['Docker'],
+      match_score: 67,
+      match_explanation: 'Matches 2 of 3 detected skills (Python, SQL). Skills to explore: Docker.',
+      attribution: 'Listing data by Jobicy (jobicy.com).',
+    },
+  ],
+  notice: null,
+  filters: { query: 'python', employment_type: 'internship', remote_only: true },
+  methodology: 'Live remote-listing search through Jobicy’s public API.',
+  disclaimer: 'External listings may close or change at any time.',
 }
 
 function renderPage() {
@@ -192,5 +233,63 @@ describe('CareerGapPage', () => {
     await screen.findByTestId('gap-analysis')
     const link = screen.getByRole('link', { name: /Build my learning roadmap/i })
     expect(link).toHaveAttribute('href', '/roadmap')
+  })
+
+  it('searches attributed Jobicy listings and shows skill-overlap evidence', async () => {
+    const user = userEvent.setup()
+    careerAPI.getOpportunities.mockResolvedValue({ data: OPPORTUNITIES })
+
+    renderPage()
+    await screen.findByTestId('gap-analysis')
+
+    const panel = screen.getByTestId('live-opportunities')
+    await user.type(within(panel).getByLabelText('Role or skill keyword'), 'python')
+    await user.selectOptions(within(panel).getByLabelText('Employment type'), 'internship')
+    await user.click(within(panel).getByRole('button', { name: 'Search live roles' }))
+
+    expect(careerAPI.getOpportunities).toHaveBeenCalledWith({
+      limit: 5,
+      query: 'python',
+      type: 'internship',
+    })
+
+    const card = await screen.findByTestId('opportunity-101')
+    expect(within(card).getByText('Junior Python Developer')).toBeInTheDocument()
+    expect(within(card).getByText('67% skill overlap')).toBeInTheDocument()
+    expect(within(card).getByText(/Matches 2 of 3 detected skills/)).toBeInTheDocument()
+    expect(within(card).getByText(/12,000 – 18,000 USD \/ yearly/)).toBeInTheDocument()
+    expect(
+      within(card).getByRole('link', { name: /Junior Python Developer on Jobicy/i })
+    ).toHaveAttribute('href', 'https://jobicy.com/jobs/101-junior-python-developer')
+    expect(within(panel).getByText(/provided by Jobicy/i)).toBeInTheDocument()
+    expect(within(panel).getByText(/may close or change at any time/i)).toBeInTheDocument()
+  })
+
+  it('shows an honest notice when the provider is unavailable and invents no jobs', async () => {
+    const user = userEvent.setup()
+    careerAPI.getOpportunities.mockResolvedValue({
+      data: {
+        ...OPPORTUNITIES,
+        available: false,
+        items: [],
+        returned_count: 0,
+        notice: 'Live remote-listing data is temporarily unavailable.',
+      },
+    })
+
+    renderPage()
+    await screen.findByTestId('gap-analysis')
+
+    const panel = screen.getByTestId('live-opportunities')
+    await user.click(within(panel).getByRole('button', { name: 'Search live roles' }))
+
+    expect(
+      await within(panel).findByText(/temporarily unavailable/i)
+    ).toBeInTheDocument()
+    expect(within(panel).queryByTestId(/^opportunity-/)).not.toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: /Browse Jobicy directly/i })).toHaveAttribute(
+      'href',
+      'https://jobicy.com'
+    )
   })
 })

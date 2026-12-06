@@ -351,6 +351,39 @@ export default function RoadmapPage() {
                           </div>
                         )}
 
+                        {step.preferred_resource && (
+                          <div style={{ marginTop: '0.5rem', fontSize: '0.82rem' }}>
+                            <a
+                              href={step.preferred_resource.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${step.skill}: ${step.preferred_resource.title} (opens in a new tab)`}
+                            >
+                              Study: {step.preferred_resource.title}
+                            </a>{' '}
+                            <span className="tiny muted">
+                              {step.preferred_resource.provider}
+                              {step.preferred_resource.free ? ' · free' : ''}
+                              {step.preferred_resource.official ? ' · official' : ''}
+                            </span>
+                          </div>
+                        )}
+
+                        {step.practice_projects?.length > 0 && (
+                          <details style={{ marginTop: '0.4rem' }}>
+                            <summary className="tiny" style={{ cursor: 'pointer', color: 'var(--color-text-secondary)' }}>
+                              Practice projects ({step.practice_projects.length})
+                            </summary>
+                            <ul style={{ margin: '0.4rem 0 0 1.1rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                              {step.practice_projects.map((project) => (
+                                <li key={project} style={{ marginBottom: '0.25rem' }}>
+                                  {project}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+
                         <fieldset
                           style={{ border: 'none', marginTop: '0.75rem', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}
                         >

@@ -6,6 +6,24 @@ service.
 
 ## Unreleased
 
+### Occupation intelligence, learning guidance and hardening
+
+- Added production configuration validation, public-profile privacy boundaries, upload magic-byte
+  checks and sanitized parser errors.
+- Added an in-process rate limiter and baseline security headers, with explicit multi-worker/proxy
+  limitations documented.
+- Added attributed ESCO 1.2.1 and O*NET 31.0 subsets with reproducible `--check` importers.
+- Added transparent O*NET occupation recommendations with per-result evidence and an offline
+  retrieval evaluation.
+- Added 43 curated learning-resource profiles, roadmap study links/practice projects and
+  assessment weak-skill guidance.
+- Added cached, attributed Jobicy remote-listing search with deterministic skill-overlap ordering
+  and honest provider-failure states.
+- Added a local, read-only stdio MCP server over curated data.
+- Added frontend opportunity search and roadmap study links while preserving the existing design.
+- Verified 429 backend tests passed with 7 opt-in skips, 65 frontend tests passed, lint/build clean,
+  dataset checks and `alembic check` clean, and a live local HTTP smoke flow successful.
+
 ### Documentation and repository polish
 
 - Rebuilt the root README as a project landing page with real application screenshots, an

@@ -294,6 +294,23 @@ def recommend_from_text(
             _display_term(term)
             for _, term in contributions[:MAX_MATCHED_TERMS]
         ]
+        software = _matched_software(occupation, skills)
+        evidence_parts: List[str] = []
+        if matched_terms:
+            evidence_parts.append(
+                "Shared terms: " + ", ".join(matched_terms[:4]) + "."
+            )
+        if software:
+            evidence_parts.append(
+                "O*NET software evidence: "
+                + ", ".join(item["onet_example"] for item in software[:3])
+                + "."
+            )
+        if not evidence_parts:
+            evidence_parts.append(
+                "No shared terms were found; this occupation is listed for "
+                "discovery only."
+            )
         results.append(
             {
                 "code": code,
@@ -301,7 +318,8 @@ def recommend_from_text(
                 "description": occupation["description"],
                 "similarity": round(float(similarity), 4),
                 "matched_terms": matched_terms,
-                "matched_software_skills": _matched_software(occupation, skills),
+                "matched_software_skills": software,
+                "evidence_summary": " ".join(evidence_parts),
                 "onet_url": f"https://www.onetonline.org/link/summary/{code}",
             }
         )

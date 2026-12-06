@@ -17,7 +17,11 @@ optional external paths as distinct branches.
 | Application services | Resume extraction, readiness, graph traversal, roadmap planning, assessment grading, mentor ranking, advisor retrieval and validation | `backend/app/services/` |
 | Relational database | Accounts, profiles, resume metadata/extracted text, roadmaps, assessments, mentorship requests and GitHub verification records | SQLAlchemy models and Alembic revisions |
 | Skill graph | Curated prerequisite relationships; in-memory by default and an optional Neo4j adapter | `backend/app/data/skill_prerequisites.py`, `backend/app/services/graph_service.py` |
-| Curated data | Skill taxonomy, occupation catalog, assessment bank and career-knowledge corpus | `backend/app/data/` |
+| Curated data | Skill taxonomy, occupation catalog, assessment bank, learning resources and career-knowledge corpus | `backend/app/data/` |
+| Occupation intelligence | TF-IDF lexical ranking over the checked-in O*NET subset, with evidence and an offline evaluation script | `backend/app/services/occupation_recommender.py`, `backend/scripts/evaluate_recommender.py` |
+| Live opportunities | Cached, attributed Jobicy remote-listing search and deterministic skill-overlap ordering | `backend/app/services/opportunity_service.py` |
+| Edge middleware | In-process sliding-window rate limits and conservative security headers | `backend/app/middleware/rate_limit.py`, `backend/app/services/rate_limit.py` |
+| Local MCP process | Read-only stdio JSON-RPC tools over curated data; no database, accounts or writes | `backend/app/mcp_server.py` |
 | Optional LLM | A backend-only OpenRouter explanation after local retrieval succeeds | `backend/app/services/career_intelligence_service.py` |
 
 ## Component responsibilities
@@ -43,6 +47,9 @@ optional external paths as distinct branches.
 - Missing, malformed or expired tokens return `401`, not `500`.
 - Role checks and ownership checks are applied in the route/service layer. Resource endpoints that
   should not reveal another user's records return `404` rather than confirming their existence.
+- Middleware applies per-process rate-limit buckets (authentication, uploads, advisor, writes and
+  the general API) and baseline security headers. Multi-worker deployments must enforce shared
+  limits at the proxy; see [Security](SECURITY.md).
 - The API documentation is available at `/docs` while the backend is running.
 
 ### Deterministic application services
@@ -56,6 +63,9 @@ optional external paths as distinct branches.
 | Assessments | Exact answer matching, per-skill pass threshold | Score, per-question review and suggested evidence |
 | Mentor matching | Itemized weighted heuristic over observable profile facts | Ranked mentors, factor breakdown and disclaimer |
 | GitHub evidence | Deterministic repository-language/topic analysis | Suggested skills with repository evidence |
+| Occupation ranking | TF-IDF cosine over versioned O*NET text, with shared-term and software evidence | Ranked occupations with a lexical-only disclaimer |
+| Live opportunities | Provider fetch, HTML stripping, URL allow-listing, skill-overlap coverage | Attributed listings or an explicit unavailable payload |
+| Learning resources | Curated skill-to-resource mapping with prerequisite lookup | Official/free study links and practice projects |
 | Advisor retrieval | Local BM25 lexical ranking and thresholding | Retrieved source chunks and a source-attributed answer |
 
 None of these services calls an LLM to calculate a score, grade an assessment, order a roadmap or
@@ -202,6 +212,10 @@ nor hurt.
   a tested Neo4j path for shared deployments.
 - **Explicit evidence confirmation:** the student owns the profile; automated extraction suggests,
   it does not silently rewrite evidence.
+- **Attributed third-party listings:** live opportunities link back to Jobicy, cache responses and
+  return an honest unavailable state rather than generating or storing invented listings.
+- **Local-only MCP:** the stdio server is a developer integration surface with read-only curated
+  tools; it is not exposed as an authenticated network service.
 - **Honest labels:** LinkedIn is unverified, assessments are not certifications, readiness is not a
   hiring probability, and a fallback answer is visibly labelled as local mode.
 
@@ -210,5 +224,6 @@ nor hurt.
 - [API reference](API.md)
 - [Development setup](DEVELOPMENT.md)
 - [Testing](TESTING.md)
+- [MCP server](MCP.md)
 - [Security](SECURITY.md)
 - [Deployment](DEPLOYMENT.md)

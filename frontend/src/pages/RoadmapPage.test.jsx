@@ -47,6 +47,30 @@ const ROADMAP = {
       is_target_skill: false,
       prerequisites: [],
       reason: 'Python is a prerequisite for Data Structures & Algorithms.',
+      preferred_resource: {
+        title: 'The Python Tutorial',
+        url: 'https://docs.python.org/3/tutorial/',
+        provider: 'Python Software Foundation',
+        level: 'beginner',
+        kind: 'official_docs',
+        official: true,
+        free: true,
+      },
+      learning_resources: [
+        {
+          title: 'The Python Tutorial',
+          url: 'https://docs.python.org/3/tutorial/',
+          provider: 'Python Software Foundation',
+          level: 'beginner',
+          kind: 'official_docs',
+          official: true,
+          free: true,
+        },
+      ],
+      practice_projects: [
+        'Build a command-line expense tracker.',
+        'Clean a public dataset and write a summary.',
+      ],
     },
     {
       position: 2,
@@ -57,6 +81,9 @@ const ROADMAP = {
       is_target_skill: true,
       prerequisites: ['Python'],
       reason: 'Data Structures & Algorithms is required for Frontend Developer.',
+      preferred_resource: null,
+      learning_resources: [],
+      practice_projects: [],
     },
   ],
   possessed_skills: ['JavaScript'],
@@ -94,7 +121,7 @@ describe('RoadmapPage', () => {
     expect(await screen.findByTestId('roadmap')).toBeInTheDocument()
     expect(within(screen.getByTestId('roadmap')).getByText('Frontend Developer')).toBeInTheDocument()
 
-    const items = screen.getAllByRole('listitem')
+    const items = screen.getAllByTestId(/^step-/)
     expect(items).toHaveLength(2)
     // The prerequisite step is rendered before the skill that depends on it.
     expect(within(items[0]).getByText('Python')).toBeInTheDocument()
@@ -129,7 +156,7 @@ describe('RoadmapPage', () => {
     renderPage()
     await screen.findByTestId('roadmap')
 
-    const firstStep = screen.getAllByRole('listitem')[0]
+    const firstStep = screen.getByTestId('step-Python')
     await user.click(within(firstStep).getByRole('button', { name: 'Completed' }))
 
     expect(roadmapAPI.updateStep).toHaveBeenCalledWith(7, 'Python', 'completed')
@@ -156,5 +183,22 @@ describe('RoadmapPage', () => {
     await screen.findByTestId('roadmap')
     expect(screen.getByText(/Partial roadmap/i)).toBeInTheDocument()
     expect(screen.getByText(/No dependency data is available/)).toBeInTheDocument()
+  })
+
+  it('shows curated study links and practice projects for a step', async () => {
+    renderPage()
+    await screen.findByTestId('roadmap')
+
+    const firstStep = screen.getByTestId('step-Python')
+    expect(
+      within(firstStep).getByRole('link', {
+        name: /Python: The Python Tutorial/i,
+      })
+    ).toHaveAttribute('href', 'https://docs.python.org/3/tutorial/')
+    expect(within(firstStep).getByText(/free · official/i)).toBeInTheDocument()
+    expect(within(firstStep).getByText('Practice projects (2)')).toBeInTheDocument()
+    expect(
+      within(firstStep).getByText('Build a command-line expense tracker.')
+    ).toBeInTheDocument()
   })
 })

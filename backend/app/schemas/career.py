@@ -141,6 +141,13 @@ class OccupationRecommendation(BaseModel):
     )
     matched_terms: List[str] = []
     matched_software_skills: List[MatchedSoftwareSkill] = []
+    evidence_summary: str = Field(
+        "",
+        description=(
+            "Human-readable summary of the lexical/software evidence behind "
+            "the similarity score. Not a qualification judgement."
+        ),
+    )
     onet_url: str
 
 

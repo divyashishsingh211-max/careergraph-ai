@@ -27,6 +27,8 @@ INSECURE_SECRET_KEYS = frozenset(
 MIN_SECRET_KEY_LENGTH = 32
 ALLOWED_JWT_ALGORITHMS = frozenset({"HS256", "HS384", "HS512"})
 MAX_TOKEN_LIFETIME_MINUTES = 60 * 24 * 30  # 30 days
+MAX_RATE_LIMIT_WINDOW_SECONDS = 60 * 60 * 24  # 24 hours
+MAX_RATE_LIMIT_REQUESTS = 100_000
 
 
 class Settings(BaseSettings):
@@ -48,6 +50,27 @@ class Settings(BaseSettings):
 
     # ─── CORS ───────────────────────────────────────────────────────────────
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    # ─── Rate limiting ───────────────────────────────────────────────────────
+    # In-process sliding-window limits. This protects a single API process; a
+    # multi-worker or multi-instance deployment should also enforce limits at
+    # the proxy. See docs/SECURITY.md.
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_AUTH_LIMIT: int = 20
+    RATE_LIMIT_AUTH_WINDOW_SECONDS: int = 300
+    RATE_LIMIT_WRITE_LIMIT: int = 60
+    RATE_LIMIT_WRITE_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_API_LIMIT: int = 300
+    RATE_LIMIT_API_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_UPLOAD_LIMIT: int = 10
+    RATE_LIMIT_UPLOAD_WINDOW_SECONDS: int = 300
+    RATE_LIMIT_ADVISOR_LIMIT: int = 20
+    RATE_LIMIT_ADVISOR_WINDOW_SECONDS: int = 300
+
+    # Only trust X-Forwarded-For when the direct peer is a configured proxy.
+    # Keep this false when the API is directly reachable from the internet.
+    TRUST_PROXY_HEADERS: bool = False
+    TRUSTED_PROXY_IPS: list[str] = ["127.0.0.1", "::1"]
 
     # ─── Neo4j (Phase 5 skill graph) ────────────────────────────────────────
     # GRAPH_BACKEND: "memory" (default, always available) or "neo4j".
@@ -90,6 +113,25 @@ class Settings(BaseSettings):
                 "ACCESS_TOKEN_EXPIRE_MINUTES must be greater than zero and at "
                 f"most {MAX_TOKEN_LIFETIME_MINUTES} (30 days)."
             )
+
+        rate_limit_pairs = {
+            "AUTH": (self.RATE_LIMIT_AUTH_LIMIT, self.RATE_LIMIT_AUTH_WINDOW_SECONDS),
+            "WRITE": (self.RATE_LIMIT_WRITE_LIMIT, self.RATE_LIMIT_WRITE_WINDOW_SECONDS),
+            "API": (self.RATE_LIMIT_API_LIMIT, self.RATE_LIMIT_API_WINDOW_SECONDS),
+            "UPLOAD": (self.RATE_LIMIT_UPLOAD_LIMIT, self.RATE_LIMIT_UPLOAD_WINDOW_SECONDS),
+            "ADVISOR": (self.RATE_LIMIT_ADVISOR_LIMIT, self.RATE_LIMIT_ADVISOR_WINDOW_SECONDS),
+        }
+        for name, (limit, window) in rate_limit_pairs.items():
+            if not (0 < limit <= MAX_RATE_LIMIT_REQUESTS):
+                raise ValueError(
+                    f"RATE_LIMIT_{name}_LIMIT must be between 1 and "
+                    f"{MAX_RATE_LIMIT_REQUESTS}."
+                )
+            if not (0 < window <= MAX_RATE_LIMIT_WINDOW_SECONDS):
+                raise ValueError(
+                    f"RATE_LIMIT_{name}_WINDOW_SECONDS must be between 1 and "
+                    f"{MAX_RATE_LIMIT_WINDOW_SECONDS}."
+                )
 
         if self.ENVIRONMENT.strip().lower() not in {"production", "prod"}:
             return self

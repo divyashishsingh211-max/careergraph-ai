@@ -83,6 +83,10 @@ The default values are safe for local development but not for a public deploymen
 | `ALGORITHM` | Optional | JWT algorithm; keep `HS256` unless the deployment has a reason to change it | `HS256` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Optional | Access-token lifetime in minutes | `1440` |
 | `CORS_ORIGINS` | Required for browser deployments | JSON array of allowed frontend origins | `["https://app.example.com"]` |
+| `RATE_LIMIT_ENABLED` | Optional | Enables the in-process sliding-window limiter | `True` |
+| `RATE_LIMIT_*_LIMIT` / `RATE_LIMIT_*_WINDOW_SECONDS` | Optional | Per-rule request limits for auth, writes, API, uploads and advisor | `20` / `300` |
+| `TRUST_PROXY_HEADERS` | Optional | Trust `X-Forwarded-For` only behind a known proxy | `False` |
+| `TRUSTED_PROXY_IPS` | Optional | Exact proxy addresses/CIDRs allowed to set the forwarded chain | `["127.0.0.1","::1"]` |
 | `GRAPH_BACKEND` | Optional | `memory` (default) or `neo4j` | `memory` |
 | `NEO4J_URI` | Required if `GRAPH_BACKEND=neo4j` | Neo4j Bolt URI | `bolt://localhost:7687` |
 | `NEO4J_USER` | Required if `GRAPH_BACKEND=neo4j` | Neo4j username | `neo4j` |

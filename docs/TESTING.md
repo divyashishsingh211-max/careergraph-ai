@@ -28,11 +28,13 @@ python -m pytest -q
 
 The ordinary suite uses SQLite/in-memory services. The live PostgreSQL and Neo4j tests skip
 cleanly unless their opt-in environment variables are configured. The current application-code
-suite records **389 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
+suite records **429 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
 opt-in tests; those passed in the GitHub Actions `integration` job against disposable service
 containers. The additions since the previous baseline cover production configuration validation,
-upload spoofing/error hygiene, public-profile privacy, dataset integrity and the occupation
-recommendation API.
+upload spoofing/error hygiene, public-profile privacy, dataset integrity, the occupation
+recommendation API and evidence, learning-resource endpoints and roadmap attachment, assessment
+weak-skill guidance, rate limiting/security headers, Jobicy opportunity normalization and caching,
+and the read-only MCP server.
 
 Useful focused runs:
 
@@ -40,6 +42,12 @@ Useful focused runs:
 python -m pytest -q tests/test_phase7_career_intelligence.py
 python -m pytest -q tests/test_journey_e2e.py
 python -m pytest -q tests/test_security_regressions.py
+python -m pytest -q tests/test_rate_limiting.py
+python -m pytest -q tests/test_opportunities.py
+python -m pytest -q tests/test_learning_resources.py
+python -m pytest -q tests/test_mcp_server.py
+python scripts/evaluate_recommender.py --check
+python scripts/smoke_api.py
 ```
 
 The advisor tests inject a deterministic fake LLM client to exercise request construction,
@@ -89,14 +97,15 @@ npm run test
 npm run build
 ```
 
-The last release validation of the application code recorded **62 passing frontend tests across
+The last release validation of the application code recorded **65 passing frontend tests across
 10 Vitest files**, a clean lint run and a successful production build. `pip check` and
-`npm audit --audit-level=high` were also clean at the time of the run.
+`npm audit --omit=dev` were also clean at the time of the run.
 
 Coverage includes authentication pages, navbar behavior, resume review and provenance
-preservation, readiness and gap selection, O*NET suggestion rendering and no-data fallback,
-roadmap ordering/progress, GitHub verification, assessments, mentor matching and requests, and
-advisor loading/success/error/empty states.
+preservation, readiness and gap selection, O*NET suggestion rendering and no-data fallback, live
+opportunity attribution/empty-state handling, roadmap ordering/progress and curated study links,
+GitHub verification, assessments, mentor matching and requests, and advisor
+loading/success/error/empty states.
 
 ## Migrations and dependency consistency
 
@@ -174,10 +183,16 @@ passing badge for either without wiring a real check.
 - There is no hosted production deployment or uptime history.
 - The test suite does not cover a production reverse proxy, TLS, database failover or backup
   restore. Those are deployment responsibilities.
+- Rate-limit state is per process and is not shared across workers or replicas.
+- The MCP server is a local stdio process with no network authentication; it is not tested as a
+  remote or multi-tenant service.
+- Live Jobicy availability is external. Tests use fixtures for provider failures; one successful
+  live request is exercised by the optional smoke script, not by the unit suite.
 
 ## Related documentation
 
 - [Development](DEVELOPMENT.md)
 - [Architecture](ARCHITECTURE.md)
+- [MCP server](MCP.md)
 - [Security](SECURITY.md)
 - [Deployment](DEPLOYMENT.md)

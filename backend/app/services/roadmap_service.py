@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Set
 
 from sqlalchemy.orm import Session
 
+from app.data.learning_resources import get_learning_profile
 from app.data.occupations import get_occupation
 from app.data.skills_taxonomy import get_skill_category
 from app.models.roadmap import Roadmap, RoadmapStepProgress
@@ -184,6 +185,25 @@ def _progress_map(roadmap: Roadmap) -> Dict[str, str]:
     return {row.skill: row.state for row in roadmap.step_progress}
 
 
+def _learning_fields(skill: str) -> Dict[str, object]:
+    """Attaches curated study material to a roadmap step.
+
+    Resources are looked up at serialization time so they are never duplicated
+    into stored roadmap snapshots and can be updated independently.
+    """
+    profile = get_learning_profile(skill) or {}
+    resources = list(profile.get("resources") or [])
+    preferred = next(
+        (r for r in resources if r.get("official") and r.get("free")),
+        resources[0] if resources else None,
+    )
+    return {
+        "preferred_resource": preferred,
+        "learning_resources": resources,
+        "practice_projects": list(profile.get("projects") or []),
+    }
+
+
 def compute_progress(steps: List[dict], states: Dict[str, str]) -> RoadmapProgress:
     total = len(steps)
     completed = sum(1 for s in steps if states.get(s["skill"]) == STATE_COMPLETED)
@@ -222,6 +242,7 @@ def serialize_roadmap(roadmap: Roadmap) -> RoadmapResponse:
             is_mastered=False,
             prerequisites=s.get("prerequisites", []),
             reason=s.get("reason", ""),
+            **_learning_fields(s["skill"]),
         )
         for s in (roadmap.steps or [])
     ]
@@ -379,6 +400,7 @@ def update_step_state(
         is_target_skill=step_snapshot.get("is_target_skill", False),
         prerequisites=step_snapshot.get("prerequisites", []),
         reason=step_snapshot.get("reason", ""),
+        **_learning_fields(step_snapshot["skill"]),
     )
     return RoadmapStepUpdateResponse(
         message=f"Step '{step_snapshot['skill']}' marked as {state}.",

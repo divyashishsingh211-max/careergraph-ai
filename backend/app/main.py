@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database.session import create_tables
+from app.middleware.rate_limit import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.routes.auth import router as auth_router
 from app.routes.assessments import router as assessments_router
 from app.routes.career import router as career_router
@@ -40,9 +41,15 @@ app = FastAPI(
     redoc_url="/redoc",        # ReDoc alternative
 )
 
-# ─── CORS ────────────────────────────────────────────────────────────────────
-# Without this, the browser blocks API calls from the React frontend (port 5173)
+# ─── Middleware order ────────────────────────────────────────────────────────
+# Starlette wraps middleware in reverse registration order: the last middleware
+# added is outermost. Rate limiting runs before CORS so a 429 still receives
+# CORS headers for browser clients; security headers are outermost so every
+# response, including a 429 or a pre-flight response, carries them.
+#
+# Without CORS, the browser blocks API calls from the React frontend (port 5173)
 # to the FastAPI backend (port 8000) because they are on different ports.
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -50,6 +57,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 # ─── Routers ─────────────────────────────────────────────────────────────────
 app.include_router(health_router)

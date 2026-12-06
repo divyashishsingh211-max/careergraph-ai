@@ -183,3 +183,34 @@ def test_recommendations_limit_validation(client, make_user):
     ok = client.get("/career/recommendations?limit=3", headers=headers)
     assert ok.status_code == 200
     assert len(ok.json()["recommendations"]) == 3
+
+
+def test_recommender_exposes_human_readable_evidence():
+    results = recommend_from_text(
+        FRONTEND_RESUME,
+        limit=3,
+        skill_names=["React", "JavaScript", "HTML", "CSS", "Node.js"],
+    )
+    assert results
+    for item in results:
+        assert item["evidence_summary"]
+        assert "probability" not in item["evidence_summary"].lower()
+    assert any(
+        "Shared terms" in item["evidence_summary"] for item in results
+    )
+    # Software evidence is attached from O*NET data when the profile skills
+    # appear in the occupation's software examples.
+    assert any(
+        item["matched_software_skills"] for item in results
+    )
+
+
+def test_reproducible_retrieval_evaluation_meets_documented_floors():
+    from scripts.evaluate_recommender import evaluate
+
+    report = evaluate()
+    assert report["dataset"] == "O*NET"
+    assert report["curated_role_queries"]["query_count"] == 7
+    assert report["curated_role_queries"]["top5_hits"] >= 5
+    assert report["software_only_self_retrieval"]["top5_rate"] >= 0.90
+    assert "neither" in report["interpretation"].lower()

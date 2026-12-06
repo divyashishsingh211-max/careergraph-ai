@@ -63,6 +63,7 @@ class AssessmentAttemptResponse(BaseModel):
     correct_count: Optional[int] = None
     total_count: Optional[int] = None
     skills: List[SkillEvidence] = []
+    weak_skills: List[SkillEvidence] = []
     passed_skills: List[str] = []
     started_at: datetime
     completed_at: Optional[datetime] = None
@@ -95,6 +96,8 @@ class AssessmentResultResponse(BaseModel):
     attempt: AssessmentAttemptResponse
     results: List[QuestionResult] = []
     suggested_skills: List[str] = []
+    weak_skills: List[SkillEvidence] = []
+    recommended_next_steps: List[str] = []
     explanation: str = ""
     disclaimer: str = ""
 
