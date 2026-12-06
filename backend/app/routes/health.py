@@ -11,7 +11,8 @@ This is the first thing you test after starting the server.
 It's also what Docker and deployment platforms use for liveness checks.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from datetime import datetime, timezone
@@ -29,18 +30,26 @@ def health_check(db: Session = Depends(get_db)):
     Returns the status of the API and its dependencies.
     A 200 response means the server is live and the DB is reachable.
     """
-    # Attempt a trivial DB query to confirm connectivity
     try:
         db.execute(text("SELECT 1"))
-        db_status = "connected"
-    except Exception as e:
-        db_status = f"error: {str(e)}"
-
-    return {
-        "status": "ok",
-        "app": settings.APP_NAME,
-        "version": settings.APP_VERSION,
-        "environment": settings.ENVIRONMENT,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "database": db_status,
-    }
+        return {
+            "status": "ok",
+            "app": settings.APP_NAME,
+            "version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "database": "connected",
+        }
+    except Exception:
+        # Never expose raw database error messages or DSN fragments on /health.
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "degraded",
+                "app": settings.APP_NAME,
+                "version": settings.APP_VERSION,
+                "environment": settings.ENVIRONMENT,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "database": "unavailable",
+            },
+        )

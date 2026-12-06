@@ -68,9 +68,10 @@ The Vite client starts at <http://localhost:5173>. It proxies `/api` to
 
 ## Environment configuration
 
-The backend reads `backend/.env` when run from the `backend/` directory. Copy
-[`.env.example`](../.env.example) to `backend/.env`; do not edit or commit a real `.env` file.
-The default values are safe for local development but not for a public deployment.
+The backend reads project-root `.env`, project-root `.env.local` (written by `neon deploy`) and
+`backend/.env`, in increasing priority. Copy [`.env.example`](../.env.example) to `backend/.env`
+for local overrides; do not edit or commit a real `.env` or `.env.local` file. The default values
+are safe for local development but not for a public deployment.
 
 | Variable | Required | Purpose | Safe example |
 | --- | --- | --- | --- |
@@ -79,6 +80,7 @@ The default values are safe for local development but not for a public deploymen
 | `DEBUG` | Optional | FastAPI debug flag; should be `False` outside local development | `True` |
 | `ENVIRONMENT` | Optional | Human-readable environment label | `development` |
 | `DATABASE_URL` | Required for the target environment | SQLAlchemy database URL | `sqlite:///./careergraph_dev.db` |
+| `DATABASE_URL_UNPOOLED` | Optional | Direct migration URL written by `neon deploy`; used only when it matches the application database | `postgresql://...` |
 | `SECRET_KEY` | **Required** | JWT signing secret; generate a long random value per environment | `<random 64+ character hex value>` |
 | `ALGORITHM` | Optional | JWT algorithm; keep `HS256` unless the deployment has a reason to change it | `HS256` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Optional | Access-token lifetime in minutes | `1440` |

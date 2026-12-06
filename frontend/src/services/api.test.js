@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { formatApiError } from './api'
+import { API_BASE_URL, formatApiError } from './api'
+
+describe('API_BASE_URL', () => {
+  it('defaults to the /api proxy path when VITE_API_URL is unset', () => {
+    expect(API_BASE_URL).toBe('/api')
+  })
+})
 
 describe('formatApiError', () => {
   it('returns a plain string detail unchanged', () => {

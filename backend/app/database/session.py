@@ -20,13 +20,19 @@ settings = get_settings()
 # We handle this transparently here so the rest of the codebase
 # doesn't need to know which DB is active.
 connect_args = {}
+engine_kwargs: dict = {"echo": settings.DEBUG}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
+else:
+    # Managed serverless PostgreSQL (such as Neon) closes idle connections on
+    # compute scale-to-zero; pre-ping and recycle prevent stale-socket 500s.
+    engine_kwargs["pool_pre_ping"] = True
+    engine_kwargs["pool_recycle"] = 300
 
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=connect_args,
-    echo=settings.DEBUG,   # logs SQL when DEBUG=True
+    **engine_kwargs,
 )
 
 if settings.DATABASE_URL.startswith("sqlite"):

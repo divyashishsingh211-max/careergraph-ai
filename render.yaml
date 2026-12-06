@@ -1,0 +1,31 @@
+# Render Blueprint for CareerGraph AI backend (free tier).
+# Database: connect your Neon PostgreSQL URLs via Render environment variables.
+services:
+  - type: web
+    name: careergraph-ai-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      # Render does not publish stable proxy CIDRs. Keep proxy trust disabled
+      # rather than trusting arbitrary X-Forwarded-For values; rate limits are
+      # then keyed by Render's proxy address (documented in docs/DEPLOYMENT.md).
+      - key: TRUST_PROXY_HEADERS
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GRAPH_BACKEND
+        value: memory

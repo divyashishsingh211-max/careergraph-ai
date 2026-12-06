@@ -8,6 +8,10 @@ import os
 # hundreds of logins from the same TestClient address do not share one bucket.
 os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 
+# Keep the unit suite independent of a developer's pulled Neon credentials
+# (project-root `.env.local`) or a shared PostgreSQL instance.
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

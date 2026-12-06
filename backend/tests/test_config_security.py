@@ -113,3 +113,30 @@ def test_production_accepts_strong_secret_postgres_and_https_origin():
     )
     assert settings.ENVIRONMENT == "production"
     assert settings.DEBUG is False
+
+
+def test_legacy_postgres_scheme_is_normalized():
+    settings = _settings(
+        ENVIRONMENT="production",
+        SECRET_KEY="A7f3K9mQ2xR8tY4uP6wS1dF5gH0jL3nC",
+        DATABASE_URL="postgres://user:pass@db.example.com/careergraph",
+        DATABASE_URL_UNPOOLED="postgres://user:pass@db.example.com/careergraph",
+        CORS_ORIGINS=["https://app.example.com"],
+    )
+    assert settings.DATABASE_URL.startswith("postgresql://")
+    assert settings.DATABASE_URL_UNPOOLED.startswith("postgresql://")
+
+
+def test_health_degraded_hides_database_error_details(client, monkeypatch):
+    from sqlalchemy.orm import Session
+
+    def failing_execute(*_args, **_kwargs):
+        raise RuntimeError("secret-dsn-password-leak")
+
+    monkeypatch.setattr(Session, "execute", failing_execute)
+    response = client.get("/health")
+    assert response.status_code == 503
+    body = response.json()
+    assert body["status"] == "degraded"
+    assert body["database"] == "unavailable"
+    assert "secret-dsn-password-leak" not in response.text

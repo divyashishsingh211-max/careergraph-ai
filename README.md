@@ -269,8 +269,9 @@ passwords as development-only. See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for ful
 
 ## Configuration reference
 
-Copy `.env.example` to `backend/.env`. Never commit a real `.env`. The frontend has no secret
-configuration.
+Copy `.env.example` to `backend/.env` for local overrides. The backend also reads the project-root
+`.env.local` written by `neon deploy`; `backend/.env` takes precedence. Never commit a real `.env`
+or `.env.local`. The frontend has no secret configuration.
 
 | Variable | Required? | Purpose | Safe example |
 | --- | --- | --- | --- |

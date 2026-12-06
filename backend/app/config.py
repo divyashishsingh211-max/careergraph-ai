@@ -5,9 +5,16 @@ Secrets must NEVER be hardcoded here.
 """
 
 from functools import lru_cache
+from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
+
+# Environment files are resolved from the repository, not the process working
+# directory. `neon deploy` writes the pulled service values to `.env.local` at
+# the project root; `backend/.env` remains the highest-priority local override.
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+_PROJECT_ROOT = _BACKEND_DIR.parent
 
 # Placeholder values that must never be accepted for a shared deployment.
 INSECURE_SECRET_KEYS = frozenset(
@@ -42,6 +49,20 @@ class Settings(BaseSettings):
     # For local dev without Docker, use SQLite.
     # Switch to postgresql+psycopg2://... once PostgreSQL is available.
     DATABASE_URL: str = "sqlite:///./careergraph_dev.db"
+    # Neon writes a direct (non-pooled) URL alongside the pooled application
+    # URL. Migrations use it only when it matches the application database.
+    DATABASE_URL_UNPOOLED: str = ""
+
+    @field_validator("DATABASE_URL", "DATABASE_URL_UNPOOLED", mode="before")
+    @classmethod
+    def normalize_postgres_scheme(cls, value: str) -> str:
+        """Normalize legacy `postgres://` provider URLs for SQLAlchemy 2."""
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped.startswith("postgres://"):
+                return "postgresql://" + stripped[len("postgres://"):]
+            return stripped
+        return value
 
     # ─── JWT ────────────────────────────────────────────────────────────────
     SECRET_KEY: str = "change-this-before-any-deployment"
@@ -176,7 +197,20 @@ class Settings(BaseSettings):
                 )
         return self
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "case_sensitive": True}
+    model_config = {
+        # Later files take priority. The project-root `.env.local` is written by
+        # `neon deploy`; a developer's `backend/.env` can override it locally.
+        "env_file": (
+            str(_PROJECT_ROOT / ".env"),
+            str(_PROJECT_ROOT / ".env.local"),
+            str(_BACKEND_DIR / ".env"),
+        ),
+        "env_file_encoding": "utf-8",
+        "case_sensitive": True,
+        # `neon deploy` also writes branch/function metadata into the env file.
+        # The application consumes the variables it declares and ignores the rest.
+        "extra": "ignore",
+    }
 
 
 @lru_cache

@@ -32,8 +32,11 @@ export function formatApiError(err, fallback = 'An unexpected error occurred.') 
   return err.message || fallback
 }
 
+export const API_BASE_URL =
+  (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '') || '/api'
+
 const api = axios.create({
-  baseURL: '/api',  // Vite proxy rewrites /api → http://localhost:8000
+  baseURL: API_BASE_URL,  // Uses VITE_API_URL in split-origin deployments, or /api proxy locally
   headers: { 'Content-Type': 'application/json' },
 })
 

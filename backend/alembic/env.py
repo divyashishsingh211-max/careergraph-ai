@@ -1,14 +1,16 @@
 """
 Alembic environment for CareerGraph AI.
 
-The database URL comes from the application settings (``DATABASE_URL``) so
-migrations never diverge from the running app. All model modules are imported
-so ``Base.metadata`` is fully populated for autogenerate/diffing.
+The database URL comes from the application settings (``DATABASE_URL``, or a
+matching ``DATABASE_URL_UNPOOLED``) so migrations never diverge from the
+running app. All model modules are imported so ``Base.metadata`` is fully
+populated for autogenerate/diffing.
 """
 
 import os
 import sys
 from logging.config import fileConfig
+from urllib.parse import urlsplit
 
 from alembic import context
 from sqlalchemy import create_engine, pool
@@ -29,8 +31,29 @@ target_metadata = Base.metadata
 settings = get_settings()
 
 
+def _paired_direct_url(application_url: str, direct_url: str) -> str:
+    """Use the direct URL only when it clearly belongs to the same database.
+
+    Neon's pooled host inserts ``-pooler`` before the endpoint suffix. Checking
+    that relationship prevents a developer's local ``.env.local`` from
+    redirecting an explicitly overridden test database to Neon.
+    """
+    if not direct_url:
+        return application_url
+    app = urlsplit(application_url)
+    direct = urlsplit(direct_url)
+    if app.scheme.startswith("sqlite") or direct.scheme.startswith("sqlite"):
+        return application_url
+    app_host = (app.hostname or "").replace("-pooler", "")
+    if app_host == (direct.hostname or "") and app.path == direct.path:
+        return direct_url
+    return application_url
+
+
 def get_url() -> str:
-    return settings.DATABASE_URL
+    # The pooled endpoint is for application traffic. Schema changes should use
+    # the direct endpoint when the platform provides one (as Neon does).
+    return _paired_direct_url(settings.DATABASE_URL, settings.DATABASE_URL_UNPOOLED)
 
 
 def _connect_args(url: str) -> dict:
