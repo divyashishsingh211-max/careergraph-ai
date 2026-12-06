@@ -255,6 +255,8 @@ npm run dev
 
 Open <http://localhost:5173>. Vite proxies `/api` to the backend at port 8000.
 
+For a step-by-step local rehearsal, see the [demonstration runbook](docs/DEMO.md).
+
 ### 4. Optional synthetic demo data seeder
 
 To populate 10 synthetic student accounts (3 ML Engineer, 2 Python Developer, 2 Data Analyst,

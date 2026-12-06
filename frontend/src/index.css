@@ -1147,3 +1147,23 @@ select.input { cursor: pointer; }
   }
   .fade-up, .stagger > * { opacity: 1; transform: none; }
 }
+
+/* Signed-in overview: readable at narrow widths, with genuine navigation only. */
+.dashboard-hero {
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin-bottom: 1.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 90% 5%, rgba(109, 94, 252, .22), transparent 42%),
+              linear-gradient(135deg, var(--color-bg-surface), var(--color-bg-secondary));
+  box-shadow: var(--shadow-card);
+}
+.dashboard-quick-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.dashboard-quick-actions a {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .5rem .75rem; border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm); color: var(--color-text-primary);
+  background: rgba(15, 23, 42, .65); font-size: .85rem; font-weight: 600;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.dashboard-quick-actions a:hover { border-color: var(--color-brand-light); background: var(--color-bg-hover); }

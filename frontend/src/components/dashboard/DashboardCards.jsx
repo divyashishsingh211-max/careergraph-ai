@@ -75,7 +75,7 @@ export function TargetCareerCard({ profile }) {
             {profile.target_role}
           </div>
           <p className="small muted" style={{ marginBottom: '0.75rem' }}>
-            Target window: <strong>{profile.target_timeline_months || 6} months</strong>
+            Target window: <strong>{profile.target_timeline_months ? `${profile.target_timeline_months} months` : 'Not specified'}</strong>
           </p>
           <div className="row" style={{ gap: '0.4rem' }}>
             <span className="badge badge-info">{profile.degree || 'Degree unspecified'}</span>

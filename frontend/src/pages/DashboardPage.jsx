@@ -72,6 +72,10 @@ export default function DashboardPage() {
   const [assessments, setAssessments] = useState([])
   const [mentorshipRequests, setMentorshipRequests] = useState([])
   const [verification, setVerification] = useState(null)
+  const [widgetsLoading, setWidgetsLoading] = useState(isStudent)
+  const [widgetErrors, setWidgetErrors] = useState([])
+  const [requestsLoading, setRequestsLoading] = useState(true)
+  const [requestsError, setRequestsError] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -82,7 +86,7 @@ export default function DashboardPage() {
         if (!cancelled) setHealth(response.data)
       })
       .catch(() => {
-        if (!cancelled) setHealth({ status: 'error', database: 'unreachable' })
+        if (!cancelled) setHealth(null)
       })
       .finally(() => {
         if (!cancelled) setHealthLoading(false)
@@ -94,7 +98,10 @@ export default function DashboardPage() {
         if (!cancelled) setMentorshipRequests(response.data)
       })
       .catch(() => {
-        if (!cancelled) setMentorshipRequests([])
+        if (!cancelled) setRequestsError(true)
+      })
+      .finally(() => {
+        if (!cancelled) setRequestsLoading(false)
       })
 
     const loadProfile = async () => {
@@ -116,6 +123,13 @@ export default function DashboardPage() {
         if (cancelled) return
 
         const [mentorsResult, resumeResult, gapResult, roadmapResult, assessmentResult, verificationResult] = results
+        const labels = ['Mentors', 'Resume', 'Readiness', 'Roadmap', 'Assessments', 'GitHub']
+        // A missing resume, roadmap, or readiness analysis is a normal empty state.
+        const missingAllowed = new Set([1, 2, 3])
+        setWidgetErrors(results.flatMap((result, index) =>
+          result.status === 'rejected' && !(missingAllowed.has(index) && result.reason?.response?.status === 404)
+            ? [labels[index]] : []
+        ))
         setMentors(mentorsResult.status === 'fulfilled' ? mentorsResult.value.data : [])
         setLatestResume(resumeResult.status === 'fulfilled' ? resumeResult.value.data : null)
         setGap(gapResult.status === 'fulfilled' ? gapResult.value.data : null)
@@ -127,7 +141,10 @@ export default function DashboardPage() {
           setProfileError(formatApiError(error, 'We could not load your profile. Please reload and try again.'))
         }
       } finally {
-        if (!cancelled) setProfileLoading(false)
+        if (!cancelled) {
+          setProfileLoading(false)
+          setWidgetsLoading(false)
+        }
       }
     }
 
@@ -147,6 +164,7 @@ export default function DashboardPage() {
   return (
     <div className="page-container">
       <div className="fade-up">
+        <div className="dashboard-hero">
         <PageHeader
           eyebrow="Career overview"
           title={`Welcome back, ${firstName}`}
@@ -157,6 +175,14 @@ export default function DashboardPage() {
             </Link>
           }
         />
+
+        <nav className="dashboard-quick-actions" aria-label="Quick actions">
+          <Link to="/profile">Profile <Icon name="arrowRight" size={14} /></Link>
+          {isStudent && <Link to="/career-gap">Explore careers <Icon name="arrowRight" size={14} /></Link>}
+          {isStudent && <Link to="/roadmap">Learning roadmap <Icon name="arrowRight" size={14} /></Link>}
+          <Link to="/mentors">Mentorship <Icon name="arrowRight" size={14} /></Link>
+        </nav>
+        </div>
 
         {profileError && (
           <div className="alert alert-error" role="alert" style={{ marginBottom: '1.5rem' }}>
@@ -181,6 +207,8 @@ export default function DashboardPage() {
           </div>
         )}
 
+        {profileLoading && <p role="status" className="muted" style={{ marginBottom: '1rem' }}>Loading your profile…</p>}
+        {!profileLoading && !profileError && <>
         <section aria-labelledby="overview-heading">
           <h2 id="overview-heading" className="sr-only">Overview</h2>
           <div className="grid grid-auto" style={{ marginBottom: '2rem' }}>
@@ -210,17 +238,24 @@ export default function DashboardPage() {
             )}
           </div>
 
+          {widgetsLoading && <p role="status" className="muted">Loading your career data…</p>}
+          {widgetErrors.length > 0 && (
+            <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+              Could not load: {widgetErrors.join(', ')}. Reload to retry; unavailable data is not shown as empty.
+            </div>
+          )}
+          {requestsError && <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>Could not load mentorship requests. Reload to retry.</div>}
           <div className="grid grid-auto stagger">
             {isStudent && <SkillsCard skills={studentProfile?.skills} />}
             {isAlumni && <ExpertiseCard areas={alumniProfile?.expertise_areas} />}
-            {isStudent && <ResumeCard resume={latestResume} />}
-            {isStudent && <ReadinessCard gap={gap} hasTargetRole={Boolean(studentProfile?.target_role)} />}
-            {isStudent && <AdvisorCard gap={gap} />}
-            {isStudent && <RoadmapCard roadmap={roadmap} />}
-            {isStudent && <AssessmentsCard assessments={assessments} />}
-            {isStudent && <GithubCard github={verification?.github} />}
-            {isStudent && <MentorPreviewCard mentors={mentors} />}
-            <MentorshipCard isStudent={isStudent} requests={mentorshipRequests} />
+            {isStudent && !widgetsLoading && !widgetErrors.includes('Resume') && <ResumeCard resume={latestResume} />}
+            {isStudent && !widgetsLoading && !widgetErrors.includes('Readiness') && <ReadinessCard gap={gap} hasTargetRole={Boolean(studentProfile?.target_role)} />}
+            {isStudent && !widgetsLoading && !widgetErrors.includes('Readiness') && <AdvisorCard gap={gap} />}
+            {isStudent && !widgetsLoading && !widgetErrors.includes('Roadmap') && <RoadmapCard roadmap={roadmap} />}
+            {isStudent && !widgetsLoading && !widgetErrors.includes('Assessments') && <AssessmentsCard assessments={assessments} />}
+            {isStudent && !widgetsLoading && !widgetErrors.includes('GitHub') && <GithubCard github={verification?.github} />}
+            {isStudent && !widgetsLoading && !widgetErrors.includes('Mentors') && <MentorPreviewCard mentors={mentors} />}
+            {!requestsLoading && !requestsError && <MentorshipCard isStudent={isStudent} requests={mentorshipRequests} />}
           </div>
         </section>
 
@@ -234,6 +269,7 @@ export default function DashboardPage() {
             cited sources but cannot change your score or roadmap order.
           </div>
         </div>
+        </>}
       </div>
     </div>
   )
