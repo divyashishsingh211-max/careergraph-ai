@@ -16,6 +16,7 @@ coverage percentage, a formal accessibility certification or a live LLM-provider
 | Live PostgreSQL schema and round trip | Pytest opt-in | CI service container; local when configured | PostgreSQL 16 |
 | Live Neo4j seeding/traversal/lifecycle | Pytest opt-in | CI service container; local when configured | Neo4j 5.24 |
 | Real-browser workflow and responsive smoke checks | Playwright Core + Google Chrome | Release QA on the maintainer machine | Running app; synthetic data |
+| Hosted deployment HTTP E2E and headless-Edge auth flow | Pytest + httpx, Playwright Core + Microsoft Edge | Verified 2026-12-06 against production | Neon PostgreSQL, Render, Vercel; synthetic accounts |
 | Automated accessibility scan | axe-core in Chrome | Release QA | Running app |
 
 ## Backend tests
@@ -28,7 +29,7 @@ python -m pytest -q
 
 The ordinary suite uses SQLite/in-memory services. The live PostgreSQL and Neo4j tests skip
 cleanly unless their opt-in environment variables are configured. The current application-code
-suite records **429 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
+suite records **431 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
 opt-in tests; those passed in the GitHub Actions `integration` job against disposable service
 containers. The additions since the previous baseline cover production configuration validation,
 upload spoofing/error hygiene, public-profile privacy, dataset integrity, the occupation
@@ -97,7 +98,7 @@ npm run test
 npm run build
 ```
 
-The last release validation of the application code recorded **65 passing frontend tests across
+The last release validation of the application code recorded **66 passing frontend tests across
 10 Vitest files**, a clean lint run and a successful production build. `pip check` and
 `npm audit --omit=dev` were also clean at the time of the run.
 
@@ -142,7 +143,7 @@ The workflow at [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) has th
    runs the live Neo4j adapter tests with write access limited to the disposable graph.
 
 The workflow uses read-only repository permissions. Inspect the latest run for `main` at
-<https://github.com/RudraPratap01/careergraph-ai/actions/workflows/ci.yml>.
+<https://github.com/divyashishsingh211-max/careergraph-ai/actions/workflows/ci.yml>.
 
 ## Browser QA record
 
@@ -180,7 +181,9 @@ passing badge for either without wiring a real check.
   through GitHub Actions service containers.
 - Browser QA is Chrome-only. No Firefox, Safari, iOS, Lighthouse or screen-reader run is claimed.
 - There is no coverage service or coverage threshold configured.
-- There is no hosted production deployment or uptime history.
+- There is a free-tier hosted demonstration, but no uptime history, SLA or long-term retention is
+  claimed. Its API can cold-start and its rate limits are shared because Render publishes no stable
+  proxy CIDRs.
 - The test suite does not cover a production reverse proxy, TLS, database failover or backup
   restore. Those are deployment responsibilities.
 - Rate-limit state is per process and is not shared across workers or replicas.

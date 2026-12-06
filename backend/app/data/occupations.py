@@ -48,7 +48,14 @@ OCCUPATIONS: Dict[str, Dict[str, Any]] = {
         "name": "Backend Developer",
         "category": "Software Engineering",
         "description": "Builds and maintains server-side services, APIs, and data access layers.",
-        "aliases": ["backend", "backend developer", "back end developer", "backend engineer", "server side developer"],
+        "aliases": [
+            "backend",
+            "backend developer",
+            "back end developer",
+            "backend engineer",
+            "server side developer",
+            "python developer",
+        ],
         "required_skills": [
             _req("Python", 5),
             _req("REST APIs", 5),

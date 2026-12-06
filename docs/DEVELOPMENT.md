@@ -16,7 +16,7 @@ in-memory skill graph, so Docker is optional for everyday work.
 ## Clone and install
 
 ```bash
-git clone https://github.com/RudraPratap01/careergraph-ai.git
+git clone https://github.com/divyashishsingh211-max/careergraph-ai.git
 cd careergraph-ai
 ```
 

@@ -4,13 +4,14 @@
   <p><strong>Know your gap. Build your path. Meet your mentor.</strong></p>
   <p>A full-stack career intelligence platform for students who want an explainable next step, not another generic career quiz.</p>
   <p>
-    <a href="https://github.com/RudraPratap01/careergraph-ai/actions/workflows/ci.yml"><img src="https://github.com/RudraPratap01/careergraph-ai/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+    <a href="https://github.com/divyashishsingh211-max/careergraph-ai/actions/workflows/ci.yml"><img src="https://github.com/divyashishsingh211-max/careergraph-ai/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
     <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827" alt="React 19">
     <img src="https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   </p>
   <p>
     <a href="#quick-start">Quick start</a> ·
+    <a href="https://careergraph-ai-ten.vercel.app">Live demo</a> ·
     <a href="docs/ARCHITECTURE.md">Architecture</a> ·
     <a href="docs/API.md">API</a> ·
     <a href="docs/TESTING.md">Testing</a> ·
@@ -37,9 +38,22 @@ The deterministic career logic remains authoritative. The optional language mode
 retrieved evidence, but it cannot change stored skills, a readiness score or a roadmap order. Its
 answer is validated for citations and links, not for factual truth.
 
-**Project status:** functional local-development release; backend, frontend and live PostgreSQL +
-Neo4j integration checks are wired in CI. There is no hosted demo or production deployment in this
-repository. See the [honest limitations](#limitations-and-security).
+**Project status:** live public demonstration plus a local-development release; backend, frontend
+and live PostgreSQL + Neo4j integration checks are wired in CI. The hosted demo runs on free tiers,
+can cold-start, and has no uptime guarantee. See [Live demo](#live-demo) and the
+[honest limitations](#limitations-and-security).
+
+## Live demo
+
+- App: <https://careergraph-ai-ten.vercel.app>
+- API health: <https://careergraph-ai-api-3f1w.onrender.com/health>
+- API documentation: <https://careergraph-ai-api-3f1w.onrender.com/docs>
+
+The frontend is on Vercel, the FastAPI backend is on Render's free plan, and the database is a Neon
+PostgreSQL production branch. The API can take tens of seconds to wake after idle. OpenRouter is
+not configured, so the advisor uses its deterministic cited fallback; GitHub verification can
+return `503` when GitHub's unauthenticated rate limit is exhausted. Synthetic verification accounts
+were removed after testing.
 
 ## Screenshots
 
@@ -93,7 +107,7 @@ Screenshot provenance and the synthetic-data note are documented in
 | Grounded Career Advisor | Implemented | Local BM25 retrieval, cited sources, deterministic extractive answer and explicit refusal when unsupported |
 | Optional LLM explanations | Optional | OpenRouter path with citation/link validation and fallback; no live provider key was available during release verification |
 | PostgreSQL and Neo4j | Verified in CI | Live disposable service-container checks pass in GitHub Actions; local Docker Compose was not executed |
-| Hosted demo | Not included | No production URL, uptime claim or deployment is represented by this repository |
+| Hosted demo | Live (free tier) | <https://careergraph-ai-ten.vercel.app> — Vercel frontend, Render API, Neon PostgreSQL; cold starts, shared rate limits and no uptime guarantee |
 
 ### What the advisor will not do
 
@@ -187,7 +201,7 @@ The default setup needs no Docker: SQLite and the in-memory graph work out of th
 #### Windows PowerShell
 
 ```powershell
-git clone https://github.com/RudraPratap01/careergraph-ai.git
+git clone https://github.com/divyashishsingh211-max/careergraph-ai.git
 cd careergraph-ai
 
 python -m venv .venv
@@ -202,7 +216,7 @@ Copy-Item .env.example backend\.env
 #### macOS / Linux
 
 ```bash
-git clone https://github.com/RudraPratap01/careergraph-ai.git
+git clone https://github.com/divyashishsingh211-max/careergraph-ai.git
 cd careergraph-ai
 
 python3 -m venv .venv
@@ -239,8 +253,25 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. Vite proxies `/api` to the backend at port 8000. There is no seed
-script; create a student or alumni account through the UI.
+Open <http://localhost:5173>. Vite proxies `/api` to the backend at port 8000.
+
+### 4. Optional synthetic demo data seeder
+
+To populate 10 synthetic student accounts (3 ML Engineer, 2 Python Developer, 2 Data Analyst,
+2 Full Stack Developer, 1 AI Engineer) and 5 synthetic alumni mentors with profiles, assessments,
+roadmaps, and mentorship requests without touching existing users:
+
+```bash
+cd backend
+# Preview planned inserts without writing
+python scripts/seed_demo_data.py --dry-run
+
+# Seed SQLite directly, or pass --confirm-production for PostgreSQL / Neon
+python scripts/seed_demo_data.py --confirm-production
+```
+
+Generated passwords are stored locally in the gitignored `DEMO_CREDENTIALS.txt` file and are never
+printed to the terminal or committed.
 
 ### Optional PostgreSQL and Neo4j
 
@@ -332,22 +363,30 @@ npm run build
 
 The last application-code verification (2026-12-06) recorded:
 
-- **429 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
+- **431 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
   tests; those passed in the GitHub Actions integration job against disposable service containers.
-- **65 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
+- **66 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
 - `pip check` reported no broken requirements and `npm audit --omit=dev` reported 0 vulnerabilities
   at the time of the run.
 - ESCO/O*NET `--check` imports, `alembic check`, the recommender evaluation floors and a live local
   HTTP smoke flow all passed.
 - Live PostgreSQL 16 migration/round-trip tests and Neo4j 5.24 adapter tests passed in the
   `integration` job.
+- The deployed 20-workflow E2E covered registration/login, profile creation, resume upload and
+  confirmation, skill gap, recommendations, roadmap generation and progress, assessments, learning
+  resources, mentorship, opportunities, advisor fallback, CORS, SPA routing and persistence. All
+  core workflows passed; GitHub verification was the only external `503` because Render's shared IP
+  hit GitHub's unauthenticated rate limit.
+- Headless Edge verified landing, registration, dashboard, a protected deep link, logout/session
+  clearing and re-login on the live Vercel URL. Full visual and axe QA was not repeated on the
+  hosted instance. Synthetic accounts were deleted after the run.
 
 A Chrome-only release QA pass also recorded 115/115 student/alumni checks, 38/38 advisor checks,
 68/68 responsive checks and 0 axe-core WCAG A/AA violations across 16 page states. This is not
 Firefox/Safari coverage, a Lighthouse result, a screen-reader session or formal WCAG certification.
 
 The documentation-only revision is verified by the same CI workflow. Inspect the latest run at
-[Actions](https://github.com/RudraPratap01/careergraph-ai/actions/workflows/ci.yml). The complete
+[Actions](https://github.com/divyashishsingh211-max/careergraph-ai/actions/workflows/ci.yml). The complete
 matrix, opt-in integration setup and known gaps are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Project structure
@@ -380,7 +419,10 @@ careergraph-ai/
 
 ## Limitations and security
 
-- **No hosted demo.** This repository does not claim a live URL, uptime or production deployment.
+- **Hosted demo is best-effort.** The Vercel frontend is public; the Render free API spins down when
+  idle, so the first request can be slow. The demo has no uptime, support or data-retention
+  guarantee, and synthetic test accounts are removed. The Vercel project is currently CLI-deployed
+  because Git auto-connect failed; pushes do not automatically update the frontend.
 - **Optional paid LLM.** OpenRouter is disabled by default. A live provider call has not been
   verified without a key. If enabled, add gateway spend caps and monitoring; the in-process
   rate-limit bucket is coarse and there is no per-user LLM quota.
@@ -399,12 +441,15 @@ careergraph-ai/
   self-declared and always unverified.
 - **Live service coverage.** PostgreSQL and Neo4j are verified via CI service containers. Local
   Docker Compose was not executed in the release environment.
-- **Browser coverage.** QA was Chrome-only. Firefox, Safari, iOS, Lighthouse and screen-reader
+- **Browser coverage.** QA was Chrome-only. The hosted instance also passed a headless Edge
+  landing/auth/logout/re-login check, but Firefox, Safari, iOS, Lighthouse and screen-reader
   testing are not claimed.
 - **Authentication limitations.** JWT is stored in `localStorage`; there is no MFA, password reset,
   refresh-token rotation or per-user LLM quota. Public registration is limited to student/alumni
   roles and rejects `admin` with `422`. Application-level rate limits are per process, so a
-  multi-worker deployment must also enforce shared limits at the proxy. Review
+  multi-worker deployment must also enforce shared limits at the proxy. The live Render service
+  disables proxy trust because no stable proxy CIDRs are published, so its rate limits are keyed on
+  Render's proxy address and shared across clients. Review
   [`docs/SECURITY.md`](docs/SECURITY.md) before a public deployment.
 
 ## License
@@ -436,6 +481,6 @@ Contribution guidance, branch/PR expectations, test requirements and secret-hand
 
 <div align="center">
   <p><strong>CareerGraph AI</strong> · Know your gap. Build your path. Meet your mentor.</p>
-  <p><a href="https://github.com/RudraPratap01/careergraph-ai">GitHub</a> · <a href="https://github.com/RudraPratap01/careergraph-ai/issues">Issues</a> · <a href="docs/ARCHITECTURE.md">Docs</a></p>
+  <p><a href="https://github.com/divyashishsingh211-max/careergraph-ai">GitHub</a> · <a href="https://github.com/divyashishsingh211-max/careergraph-ai/issues">Issues</a> · <a href="docs/ARCHITECTURE.md">Docs</a></p>
   <p><em>Built to make career preparation explainable.</em></p>
 </div>

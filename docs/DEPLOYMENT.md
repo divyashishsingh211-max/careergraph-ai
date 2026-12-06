@@ -1,26 +1,54 @@
 # Deployment
 
-CareerGraph AI has no hosted production deployment at the time of this revision. The repository
-contains a working local application, a CI-verified backend/frontend, and live-service integration
-tests. This guide describes a supported deployment shape and the checks that must be completed by
-the operator.
+CareerGraph AI has a live public deployment (verified 2026-12-06) as well as the local,
+CI-verified application described below. The hosted instance runs on free tiers and has no uptime
+or support guarantee; the first request after an idle period can take tens of seconds while Render
+starts the API. Treat it as a demonstration, not a production SLA.
+
+## Live deployment
+
+| Component | Live value |
+| --- | --- |
+| Frontend | <https://careergraph-ai-ten.vercel.app> (Vercel, Vite) |
+| API | <https://careergraph-ai-api-3f1w.onrender.com> (Render, Singapore, free plan) |
+| Health | <https://careergraph-ai-api-3f1w.onrender.com/health> |
+| API documentation | <https://careergraph-ai-api-3f1w.onrender.com/docs> |
+| Database | Neon PostgreSQL, `production` branch |
+
+- Render deploys the `main` branch automatically. The hosted instance was verified on 2026-12-06;
+  later commits trigger a new Render deploy.
+- The Vercel project is currently deployed with the Vercel CLI from `frontend/`. GitHub
+  auto-connect failed during setup, so a push does **not** create a Vercel deployment until Git
+  integration is connected. If it is connected, set Root Directory `frontend`, framework Vite,
+  install command `npm ci`, build command `npm run build` and output directory `dist`.
+- `VITE_API_URL` is the API origin only
+  (`https://careergraph-ai-api-3f1w.onrender.com`, no `/api` suffix), and `CORS_ORIGINS` contains
+  only `https://careergraph-ai-ten.vercel.app`.
+- The production database is the Neon `production` branch. Runtime traffic uses the pooled
+  connection URL; Alembic uses the unpooled URL for the same database.
+- The live API uses `GRAPH_BACKEND=memory` and has no OpenRouter key, so the advisor returns its
+  deterministic cited fallback. GitHub verification depends on GitHub's public API and can return
+  `503` when Render's shared IP is rate-limited.
+- Synthetic end-to-end accounts were removed after verification. The demo contains no real user
+  data.
 
 ## Supported architecture
 
 ```text
 Browser
-  -> static HTTPS site (React dist/)
-  -> /api/* reverse proxy
-  -> FastAPI process
-       -> PostgreSQL
+  -> Vercel static site (React dist/, SPA fallback)
+  -> HTTPS JSON API at VITE_API_URL (no /api suffix)
+  -> Render FastAPI process
+       -> Neon PostgreSQL (pooled runtime, unpooled migrations)
        -> optional Neo4j
        -> optional OpenRouter
        -> local curated corpus (inside the image)
 ```
 
-The frontend requests `/api/...`. In local development Vite rewrites `/api` to
-`http://localhost:8000`; in a deployed environment the reverse proxy must forward `/api` to the API
-and preserve the rest of the path. Do not expose the Vite development server.
+In local development the frontend requests `/api/...` and Vite rewrites `/api` to
+`http://localhost:8000`. The deployed frontend instead calls the absolute `VITE_API_URL` origin;
+do not append `/api` to that value. The Docker/nginx path below still proxies `/api/` and remains
+supported for self-hosting. Do not expose the Vite development server.
 
 ## Environment
 
@@ -30,9 +58,12 @@ Set these values in the server environment or a managed secret store. See
 Required for a shared deployment:
 
 - a strong `SECRET_KEY`;
-- the production `DATABASE_URL`;
-- exact `CORS_ORIGINS` for the frontend origin;
-- `DEBUG=False` and `ENVIRONMENT=production`.
+- the production `DATABASE_URL` (pooled for runtime);
+- `DATABASE_URL_UNPOOLED` for Alembic, pointing at the same database;
+- exact `CORS_ORIGINS` for the frontend origin (a JSON array, not a wildcard);
+- `DEBUG=False` and `ENVIRONMENT=production`;
+- `VITE_API_URL` at frontend build time: the API origin only, with no `/api` suffix. It is public
+  configuration, not a secret.
 
 Optional:
 
@@ -43,7 +74,9 @@ Optional:
 - rate-limit tuning: `RATE_LIMIT_ENABLED`, the `RATE_LIMIT_*_LIMIT` /
   `RATE_LIMIT_*_WINDOW_SECONDS` pairs, `TRUST_PROXY_HEADERS` and `TRUSTED_PROXY_IPS`.
 
-Do not put any of these in frontend source or a public build-time environment file.
+Keep the pooled and unpooled database URLs paired to the same Neon database. Do not put any
+secret in frontend source or a public build-time environment file; `VITE_API_URL` is the only
+frontend build-time value and it contains no credentials.
 
 ## Rate limiting and proxy headers
 
@@ -56,6 +89,13 @@ that proxy's addresses/CIDRs in `TRUSTED_PROXY_IPS`. The app walks the forwarded
 left and uses the nearest untrusted hop, so client-supplied left-most entries are ignored. Do not
 enable proxy trust when clients can reach the API directly, because they could forge their
 rate-limit key. The nginx configuration forwards the original client address.
+
+The live Render service deliberately sets `TRUST_PROXY_HEADERS=false` because Render does not
+publish stable proxy CIDRs. Rate limits are therefore keyed on Render's proxy address and are
+shared across clients rather than enforced per client. That is the secure fallback: trusting
+arbitrary `X-Forwarded-For` values would let a client choose its own rate-limit key. If per-client
+limits are required, put the API behind a proxy with documented CIDRs or enforce shared limits at
+the platform/WAF layer, then enable proxy trust only for those exact addresses.
 
 ## Build and run
 
@@ -82,15 +122,53 @@ production WSGI/ASGI compose file, TLS terminator, secret manager or autoscaling
 
 ### Frontend
 
-From `frontend/`:
+From `frontend/`, set the API origin at build time:
 
 ```bash
 npm ci
+VITE_API_URL=https://careergraph-ai-api-3f1w.onrender.com npm run build
+```
+
+On PowerShell:
+
+```powershell
+$env:VITE_API_URL = "https://careergraph-ai-api-3f1w.onrender.com"
 npm run build
 ```
 
-Publish `frontend/dist/` from a static host or web server, with a single-page-app fallback to
-`index.html`. Configure the same origin's `/api` proxy to the FastAPI service.
+Publish `frontend/dist/` from a static host with a single-page-app fallback to `index.html`.
+`frontend/vercel.json` defines the Vite build, SPA rewrite and security headers used by the live
+deployment. For a same-origin reverse proxy, leave `VITE_API_URL` unset so the frontend calls
+`/api/...` and configure the proxy to forward that prefix to the API.
+
+## Render and Vercel
+
+The repository includes `render.yaml` for the backend and `frontend/vercel.json` for the frontend.
+
+Render service `careergraph-ai-api`:
+
+- native Python, free plan, Singapore, root directory `backend`, branch `main`, auto-deploy on;
+- build `pip install -r requirements.txt`;
+- start `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`;
+- health check `/health`;
+- environment: `ENVIRONMENT=production`, `DEBUG=False`, generated `SECRET_KEY`, pooled
+  `DATABASE_URL`, unpooled `DATABASE_URL_UNPOOLED`, exact JSON `CORS_ORIGINS`,
+  `GRAPH_BACKEND=memory`, `TRUST_PROXY_HEADERS=false`.
+
+The start command applies migrations before serving traffic. A migration failure fails the deploy
+instead of starting an incompatible process. Back up the database and run `alembic check` before
+merging schema changes, and keep the pooled/unpooled pair on the same database.
+
+Vercel project:
+
+- Root Directory `frontend`, framework Vite;
+- install `npm ci`, build `npm run build`, output `dist`;
+- `VITE_API_URL` set to the Render origin only (no `/api`);
+- SPA rewrite to `index.html` and the headers in `frontend/vercel.json`.
+
+The current Vercel site was produced by the CLI because Git auto-connect failed. Until the Vercel
+GitHub integration is connected, redeploy the frontend explicitly after frontend changes. Do not
+commit `.vercel/`, `.env.local` or any token file; the frontend `.gitignore` covers them.
 
 ## Container images
 
@@ -144,6 +222,9 @@ them. In particular, confirm:
 
 - Alembic is the schema history; startup table creation is a development convenience, not a
   replacement for migrations.
+- Runtime uses `DATABASE_URL` (pooled). Alembic uses `DATABASE_URL_UNPOOLED` only when it is
+  recognizably the direct endpoint for the same application database; otherwise it falls back to
+  the application URL rather than silently migrating a different database.
 - Take a backup and verify the target database before running `alembic upgrade head`.
 - Run `alembic check` so a migration/model mismatch fails the release instead of reaching users.
 - Migrations are additive in the verified history. Review any future downgrade plan carefully;
@@ -244,13 +325,17 @@ service containers. If you use Compose:
    `TRUST_PROXY_HEADERS`/`TRUSTED_PROXY_IPS` only if a known proxy fronts the API.
 4. Apply migrations and run `alembic check`.
 5. Run backend tests, frontend lint/tests/build and `pip check`.
-6. Build the frontend and deploy the static artifact with the `/api` proxy.
-7. Confirm `/health`, a login, a profile update, a gap analysis, a learning-resource request, a
-   live opportunity search and an advisor request in a staging environment.
-8. If the provider is enabled, verify a live advisor explanation and its citations without
-   exposing the key.
-9. Confirm logs do not contain tokens, passwords, resume text or provider keys.
-10. Review [SECURITY.md](SECURITY.md) and complete the deployment hardening checklist.
+6. Build the frontend with `VITE_API_URL` set to the API origin (or deploy the same-origin `/api`
+   proxy variant) and publish `dist` with the SPA fallback and security headers.
+7. Confirm `/health` reports `database: connected`, the exact-origin CORS preflight succeeds, and
+   registration, login, profile update, resume upload, gap analysis, roadmap progress, assessments,
+   learning resources, mentorship, opportunities and the advisor work from the deployed URL.
+8. Confirm the frontend bundle references the intended API origin and does not contain a token or
+   secret.
+9. If the LLM provider is enabled, verify a live explanation and its citations without exposing
+   the key; otherwise confirm the deterministic fallback identifies that no key is configured.
+10. Confirm logs do not contain tokens, passwords, resume text or provider keys.
+11. Review [SECURITY.md](SECURITY.md) and complete the deployment hardening checklist.
 
 ## Related documentation
 

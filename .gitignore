@@ -52,3 +52,5 @@ backend/uploads/
 *.log
 logs/
 .neon
+DEMO_CREDENTIALS.txt
+backend/DEMO_CREDENTIALS.txt
