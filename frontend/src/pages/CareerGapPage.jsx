@@ -43,6 +43,7 @@ export default function CareerGapPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [recommendations, setRecommendations] = useState(null)
 
   const runAnalysis = useCallback(async (occupation) => {
     setLoading(true)
@@ -87,8 +88,26 @@ export default function CareerGapPage() {
     }
   }, [runAnalysis])
 
+  // Suggestions are supplementary: a 400 (not enough profile data) simply
+  // hides the card, and any other failure never blocks the gap analysis.
+  useEffect(() => {
+    let cancelled = false
+    careerAPI
+      .getRecommendations(3)
+      .then((res) => {
+        if (!cancelled) setRecommendations(res.data)
+      })
+      .catch(() => {
+        if (!cancelled) setRecommendations(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   // Resolve the selected display name (fall back to the raw value).
   const selectedOption = occupations.find((o) => o.key === selected)
+  const suggested = recommendations?.recommendations?.slice(0, 3) || []
 
   return (
     <div className="page-container">
@@ -143,6 +162,71 @@ export default function CareerGapPage() {
             </p>
           )}
         </div>
+
+        {suggested.length > 0 && (
+          <section
+            className="card"
+            data-testid="occupation-recommendations"
+            aria-labelledby="recommendations-heading"
+            style={{ marginBottom: '1.5rem' }}
+          >
+            <div className="spread" style={{ gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+              <h2 id="recommendations-heading" style={{ fontSize: '1rem', fontWeight: 700 }}>
+                Suggested occupations
+              </h2>
+              <span className="badge badge-neutral">
+                {recommendations.dataset} {recommendations.dataset_version}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginBottom: '0.875rem' }}>
+              Based on {recommendations.input_source === 'latest_resume'
+                ? 'your latest resume text'
+                : 'the skills on your profile'}.
+              Similarity is lexical overlap only — not a probability or a qualification judgement.
+            </p>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
+              {suggested.map((item) => (
+                <div key={item.code} className="surface-muted">
+                  <div className="spread" style={{ gap: '0.5rem', alignItems: 'flex-start' }}>
+                    <a
+                      href={item.onet_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${item.title} on O*NET (opens in a new tab)`}
+                      style={{ fontWeight: 600, fontSize: '0.9rem' }}
+                    >
+                      {item.title}
+                    </a>
+                    <span className="badge badge-info">
+                      {Math.round(item.similarity * 100)}% lexical overlap
+                    </span>
+                  </div>
+                  <div className="tiny muted" style={{ marginTop: '0.2rem' }}>
+                    O*NET-SOC {item.code}
+                  </div>
+                  {item.matched_software_skills?.length > 0 ? (
+                    <p className="tiny" style={{ marginTop: '0.35rem', color: 'var(--color-text-secondary)' }}>
+                      Software evidence: {item.matched_software_skills.slice(0, 3).map((s) => s.onet_example).join(', ')}
+                    </p>
+                  ) : item.matched_terms?.length > 0 ? (
+                    <p className="tiny" style={{ marginTop: '0.35rem', color: 'var(--color-text-secondary)' }}>
+                      Matched terms: {item.matched_terms.slice(0, 5).join(', ')}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <p style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+              {recommendations.disclaimer}
+            </p>
+          </section>
+        )}
 
         {loading && (
           <div className="card" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>

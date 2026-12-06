@@ -34,6 +34,7 @@ import time
 import uuid
 from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 import httpx
@@ -72,7 +73,11 @@ MAX_LLM_ANSWER_CHARS = 3000
 
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9+#.\-]*")
 _WORD_BOUNDARY = re.compile(r"[a-z0-9]")
-_EXTERNAL_LINK_RE = re.compile(r"https?://|www\.|\[[^\]]+\]\((?:https?|www\.)", re.IGNORECASE)
+_EXTERNAL_LINK_RE = re.compile(
+    r"(?:https?://|ftp://|www\.|mailto:|javascript:|data:text/html|"
+    r"<a\s+href|\[[^\]]+\]\((?:https?|ftp|www\.|mailto:|javascript:))",
+    re.IGNORECASE,
+)
 _CITATION_RE = re.compile(r"\[(S\d+)\]")
 
 _STOPWORDS = frozenset(
@@ -209,12 +214,14 @@ class BM25Retriever:
         self.chunks = list(chunks)
         self._term_counts: List[Counter] = []
         self._lengths: List[int] = []
+        self._title_terms: List[Set[str]] = []
         self._document_frequencies: Counter = Counter()
         self._idf: Dict[str, float] = {}
         for chunk in self.chunks:
             counts = Counter(tokenize(f"{chunk.title} {chunk.text}"))
             self._term_counts.append(counts)
             self._lengths.append(sum(counts.values()))
+            self._title_terms.append(set(tokenize(chunk.title)))
             for term in counts:
                 self._document_frequencies[term] += 1
         self._average_length = (
@@ -247,7 +254,7 @@ class BM25Retriever:
                     frequency * (k1 + 1.0) / denominator
                 )
 
-            title_terms = set(tokenize(chunk.title))
+            title_terms = self._title_terms[index]
             for term in unique_terms:
                 if term in title_terms:
                     score += 0.6 * self._idf.get(term, 0.0)
@@ -263,8 +270,16 @@ class BM25Retriever:
         )
 
 
+@lru_cache(maxsize=1)
+def _default_retriever() -> BM25Retriever:
+    """Builds the process-wide retriever once for the static corpus."""
+    return BM25Retriever(get_knowledge_chunks())
+
+
 def _retriever(chunks: Optional[Sequence[KnowledgeChunk]] = None) -> BM25Retriever:
-    return BM25Retriever(chunks if chunks is not None else get_knowledge_chunks())
+    if chunks is not None:
+        return BM25Retriever(chunks)
+    return _default_retriever()
 
 
 def _snippet(text: str, limit: int = 260) -> str:

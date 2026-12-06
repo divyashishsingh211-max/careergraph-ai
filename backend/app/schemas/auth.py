@@ -13,12 +13,26 @@ from app.models.user import UserRole
 import re
 
 
+# Roles the public registration endpoint is allowed to create. Admin accounts
+# must be provisioned out-of-band, never through self-service registration.
+PUBLIC_REGISTRATION_ROLES = frozenset({UserRole.STUDENT, UserRole.ALUMNI})
+
+
 class RegisterRequest(BaseModel):
     """Validates incoming registration data."""
     email: EmailStr
     full_name: str
     password: str
     role: UserRole = UserRole.STUDENT
+
+    @field_validator("role")
+    @classmethod
+    def role_must_be_public(cls, v: UserRole) -> UserRole:
+        if v not in PUBLIC_REGISTRATION_ROLES:
+            raise ValueError(
+                "Public registration is limited to student and alumni roles."
+            )
+        return v
 
     @field_validator("full_name")
     @classmethod

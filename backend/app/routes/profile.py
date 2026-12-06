@@ -19,6 +19,7 @@ from app.schemas.profile import (
     AlumniProfileResponse,
     CurrentUserProfileResponse,
     AlumniMentorCard,
+    PublicProfileResponse,
 )
 from app.services.profile_service import (
     get_current_user_profile,
@@ -81,6 +82,7 @@ def update_alumni(
 
 @router.get(
     "/profile/{user_id}",
+    response_model=PublicProfileResponse,
     summary="Get public profile for a user",
 )
 def get_user_public_profile(
@@ -88,7 +90,10 @@ def get_user_public_profile(
     db: Session = Depends(get_db),
 ):
     """
-    Returns safe public details of a student or alumni member.
+    Returns safe public discovery details of a student or alumni member.
+
+    Email, internal profile-row identifiers and private academic fields are
+    never included. Authenticated users get their full record from /profile/me.
     """
     return get_public_profile(user_id, db)
 

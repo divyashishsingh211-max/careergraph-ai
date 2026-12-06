@@ -219,6 +219,41 @@ _GUIDANCE: Tuple[Dict[str, str], ...] = (
             "limits and upstream failures are reported honestly instead of being hidden."
         ),
     },
+    {
+        "id": "occupation-recommendations",
+        "title": "How occupation recommendations work",
+        "source": "curated://guidance/occupation-recommendations",
+        "kind": "platform-guide",
+        "text": (
+            "Occupation recommendations use a transparent TF-IDF cosine similarity "
+            "baseline. The query is built from your latest resume text, confirmed "
+            "profile skills, and target role. Each occupation document combines the "
+            "official O*NET title, reported job titles, description, task statements, "
+            "and software-skill examples. Matched terms and software examples are "
+            "shown as evidence. Similarity is bounded between zero and one and "
+            "measures lexical overlap only. It is not a trained model, not a "
+            "probability of employment, and not an assessment of whether you are "
+            "qualified. Your resume text is not returned in the response or logged."
+        ),
+    },
+    {
+        "id": "occupation-data-sources",
+        "title": "ESCO and O*NET data sources",
+        "source": "curated://guidance/occupation-data-sources",
+        "kind": "platform-guide",
+        "text": (
+            "CareerGraph imports two real, licensed occupation reference subsets. "
+            "The ESCO subset comes from the European Commission's ESCO reference "
+            "data and keeps genuine ESCO occupation and skill identifiers; it is "
+            "used for occupation discovery. The O*NET 31.0 subset comes from the "
+            "U.S. Department of Labor, Employment and Training Administration and "
+            "is used under the Creative Commons Attribution 4.0 licence; it powers "
+            "the lexical occupation similarity baseline. Both snapshots are "
+            "versioned, attributed, reproducible from import scripts, and kept "
+            "separate from the curated readiness catalog. Imported records are "
+            "never relabelled as curated data."
+        ),
+    },
 )
 
 

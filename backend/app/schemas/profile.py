@@ -102,10 +102,53 @@ class CurrentUserProfileResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class PublicStudentProfile(BaseModel):
+    """Student fields safe to show to unauthenticated visitors."""
+
+    college: Optional[str] = None
+    degree: Optional[str] = None
+    graduation_year: Optional[int] = None
+    target_role: Optional[str] = None
+    bio: Optional[str] = None
+    github_username: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    portfolio_url: Optional[str] = None
+    skills: List[SkillItem] = []
+
+    model_config = {"from_attributes": True}
+
+
+class PublicAlumniProfile(BaseModel):
+    """Alumni mentor fields safe to show to unauthenticated visitors."""
+
+    company: Optional[str] = None
+    job_title: Optional[str] = None
+    years_of_experience: Optional[int] = 0
+    college: Optional[str] = None
+    graduation_year: Optional[int] = None
+    expertise_areas: List[str] = []
+    bio: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    github_username: Optional[str] = None
+    meeting_link: Optional[str] = None
+    is_available_for_mentoring: bool = True
+
+    model_config = {"from_attributes": True}
+
+
+class PublicProfileResponse(BaseModel):
+    """Public identity plus only the profile fields intended for discovery."""
+
+    user_id: int
+    full_name: str
+    role: UserRole
+    student_profile: Optional[PublicStudentProfile] = None
+    alumni_profile: Optional[PublicAlumniProfile] = None
+
+
 class AlumniMentorCard(BaseModel):
     user_id: int
     full_name: str
-    email: str
     company: Optional[str] = None
     job_title: Optional[str] = None
     years_of_experience: Optional[int] = 0

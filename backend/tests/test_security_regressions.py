@@ -6,6 +6,7 @@ Covers:
   * a valid signature with a non-numeric ``sub`` claim is rejected as 401
   * deactivated accounts are rejected
   * the require_role dependency enforces role membership
+  * public registration only creates student/alumni accounts (never admin)
 """
 
 from datetime import timedelta
@@ -78,3 +79,52 @@ def test_require_role_allows_and_denies():
     with pytest.raises(HTTPException) as exc:
         admin_only(current_user=student)
     assert exc.value.status_code == 403
+
+
+def _register_payload(email: str, role: str) -> dict:
+    return {
+        "email": email,
+        "full_name": "Registration Tester",
+        "password": "Password123!",
+        "role": role,
+    }
+
+
+def test_public_registration_allows_student_role(client, db_session):
+    res = client.post(
+        "/auth/register",
+        json=_register_payload("public_student@example.com", "student"),
+    )
+
+    assert res.status_code == 201
+    assert res.json()["user"]["role"] == "student"
+    user = db_session.query(User).filter(User.email == "public_student@example.com").first()
+    assert user is not None
+    assert user.role is UserRole.STUDENT
+
+
+def test_public_registration_allows_alumni_role(client, db_session):
+    res = client.post(
+        "/auth/register",
+        json=_register_payload("public_alumni@example.com", "alumni"),
+    )
+
+    assert res.status_code == 201
+    assert res.json()["user"]["role"] == "alumni"
+    user = db_session.query(User).filter(User.email == "public_alumni@example.com").first()
+    assert user is not None
+    assert user.role is UserRole.ALUMNI
+
+
+def test_public_registration_rejects_admin_role(client, db_session):
+    res = client.post(
+        "/auth/register",
+        json=_register_payload("public_admin@example.com", "admin"),
+    )
+
+    assert res.status_code == 422
+    assert "student and alumni" in res.text
+    assert (
+        db_session.query(User).filter(User.email == "public_admin@example.com").first()
+        is None
+    )

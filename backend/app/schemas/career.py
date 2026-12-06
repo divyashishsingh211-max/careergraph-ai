@@ -72,3 +72,89 @@ class SkillGapResponse(BaseModel):
     contributions: List[SkillContribution] = []
     explanation: str
     disclaimer: str
+
+
+# ---------------------------------------------------------------------------
+# Phase C: real ESCO occupation reference subset
+# ---------------------------------------------------------------------------
+
+class EscoSkill(BaseModel):
+    """A real ESCO skill link from an occupation record."""
+
+    uri: str
+    name: str
+    type: str = "skill"
+
+
+class EscoOccupationSummary(BaseModel):
+    key: str
+    uri: str
+    code: str
+    name: str
+    description: str
+    essential_skill_count: int
+    optional_skill_count: int
+    source: str = "esco"
+
+
+class EscoOccupationDetail(EscoOccupationSummary):
+    aliases: List[str] = []
+    essential_skills: List[EscoSkill] = []
+    optional_skills: List[EscoSkill] = []
+
+
+class EscoDatasetMetadata(BaseModel):
+    dataset: str
+    version: str
+    language: str
+    source_url: str
+    api_url: str
+    retrieved_at: str
+    licence_note: str
+    occupation_count: int
+
+
+# ---------------------------------------------------------------------------
+# Phase D: transparent resume-to-occupation similarity baseline
+# ---------------------------------------------------------------------------
+
+class MatchedSoftwareSkill(BaseModel):
+    """O*NET software example that contains one of the user's stated skills."""
+
+    skill: str
+    onet_example: str
+    hot_technology: bool = False
+
+
+class OccupationRecommendation(BaseModel):
+    code: str = Field(..., description="Genuine O*NET-SOC code.")
+    title: str
+    description: str
+    similarity: float = Field(
+        ...,
+        ge=0,
+        le=1,
+        description=(
+            "TF-IDF cosine similarity in [0, 1]. Word overlap only; not a "
+            "probability of employment or qualification."
+        ),
+    )
+    matched_terms: List[str] = []
+    matched_software_skills: List[MatchedSoftwareSkill] = []
+    onet_url: str
+
+
+class OccupationRecommendationsResponse(BaseModel):
+    input_source: str = Field(
+        ...,
+        description="'latest_resume' when the user's latest resume text was used, otherwise 'profile_skills'.",
+    )
+    resume_id: Optional[int] = None
+    query_skill_count: int
+    recommendations: List[OccupationRecommendation] = []
+    dataset: str
+    dataset_version: str
+    license: str
+    attribution: str
+    methodology: str
+    disclaimer: str

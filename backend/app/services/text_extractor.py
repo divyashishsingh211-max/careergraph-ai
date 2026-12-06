@@ -44,10 +44,11 @@ def extract_text_from_pdf(content: bytes) -> str:
         return full_text
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
+        # Never echo parser internals (paths, library details) to the client.
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to parse PDF file: {str(e)}",
+            detail="Failed to parse PDF file. The file may be corrupted or unsupported.",
         )
 
 
@@ -73,10 +74,11 @@ def extract_text_from_docx(content: bytes) -> str:
         return full_text
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
+        # Never echo parser internals (paths, library details) to the client.
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to parse DOCX file: {str(e)}",
+            detail="Failed to parse DOCX file. The file may be corrupted or unsupported.",
         )
 
 
@@ -168,6 +170,19 @@ async def validate_and_extract_text(file: UploadFile) -> Tuple[str, str, int]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"File size exceeds the 10 MB limit ({file_size / (1024 * 1024):.2f} MB).",
+        )
+
+    # Reject files whose bytes do not match their claimed container type.
+    # This blocks extension spoofing without trusting the client MIME type.
+    if extension == ".pdf" and b"%PDF-" not in content[:1024]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The uploaded file is not a valid PDF document.",
+        )
+    if extension == ".docx" and not content.startswith(b"PK\x03\x04"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The uploaded file is not a valid DOCX document.",
         )
 
     # Extract text based on file type

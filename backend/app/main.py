@@ -72,10 +72,11 @@ app.include_router(intelligence_router)  # Phase 7 — grounded career intellige
 def on_startup():
     """
     Runs once when the server starts.
-    Creates DB tables in development.
-    In production, Alembic migrations handle schema changes.
+    Creates DB tables only in development.
+    In staging/production, Alembic migrations handle schema changes.
     """
-    create_tables()
+    if settings.ENVIRONMENT.strip().lower() in {"development", "test"}:
+        create_tables()
     print(f"[OK] {settings.APP_NAME} v{settings.APP_VERSION} started ({settings.ENVIRONMENT})")
 
 

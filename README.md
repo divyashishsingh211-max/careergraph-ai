@@ -79,6 +79,8 @@ Screenshot provenance and the synthetic-data note are documented in
 | Resume intelligence | Implemented | PDF/DOCX/TXT extraction, curated taxonomy matching, confidence and evidence, student-controlled review |
 | Skill-gap analysis | Implemented | Occupations with weighted required/optional skills and per-skill contributions |
 | Career readiness | Implemented | Deterministic weighted coverage, band, explanation and disclaimers |
+| Occupation reference data | Implemented | Attributed ESCO 1.2.1 subset with genuine URIs and skills, plus an attributed O*NET 31.0 IT subset |
+| Occupation recommendations | Implemented | Transparent TF-IDF lexical baseline over O*NET text, evidence terms and a clear non-probability disclaimer |
 | Skill graph | Implemented | Curated prerequisites, bounded traversal, cycle checks, in-memory and optional Neo4j adapters |
 | Learning roadmap | Implemented | Prerequisite-ordered steps, persisted progress, refresh and partial-roadmap warnings |
 | Assessments | Implemented | Curated question bank, exact grading, per-skill review, evidence-only confirmation |
@@ -319,11 +321,11 @@ npm run build
 
 ### Verified results
 
-The last application-code verification (2026-10-27) recorded:
+The last application-code verification (2026-12-05) recorded:
 
-- **334 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
+- **389 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
   tests; those passed in the GitHub Actions integration job against disposable service containers.
-- **60 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
+- **62 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
 - `pip check` reported no broken requirements and `npm audit --audit-level=high` reported
   0 vulnerabilities at the time of the run.
 - Live PostgreSQL 16 migration/round-trip tests and Neo4j 5.24 adapter tests passed in the
@@ -384,10 +386,9 @@ careergraph-ai/
 - **Browser coverage.** QA was Chrome-only. Firefox, Safari, iOS, Lighthouse and screen-reader
   testing are not claimed.
 - **Authentication limitations.** JWT is stored in `localStorage`; there is no MFA, password reset,
-  refresh-token rotation or per-user LLM quota. The registration API accepts a client-supplied role,
-  including `admin` (the web UI shows only student/alumni); restrict role assignment and add
-  authentication throttling before exposing the app to untrusted users. Review
-  [`docs/SECURITY.md`](docs/SECURITY.md) before a public deployment.
+  refresh-token rotation or per-user LLM quota. Public registration is limited to student/alumni
+  roles and rejects `admin` with `422`; add authentication throttling before exposing the app to
+  untrusted users. Review [`docs/SECURITY.md`](docs/SECURITY.md) before a public deployment.
 
 ## License
 

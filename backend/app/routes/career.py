@@ -14,11 +14,21 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.data import esco as esco_data
 from app.data.occupations import get_occupation, list_occupations
 from app.database.session import get_db
 from app.models.profile import StudentProfile
 from app.models.user import User, UserRole
-from app.schemas.career import OccupationDetail, OccupationSummary, SkillGapResponse
+from app.schemas.career import (
+    EscoDatasetMetadata,
+    EscoOccupationDetail,
+    EscoOccupationSummary,
+    OccupationDetail,
+    OccupationRecommendationsResponse,
+    OccupationSummary,
+    SkillGapResponse,
+)
+from app.services.occupation_recommender import recommend_for_user
 from app.services.skill_gap_service import analyze_skill_gap, get_profile_skills
 from app.utils.security import get_current_user
 
@@ -119,3 +129,95 @@ def gap_analysis(
 
     result.target_source = source
     return result
+
+
+# ---------------------------------------------------------------------------
+# Phase C: real ESCO occupation reference subset
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/esco/metadata",
+    response_model=EscoDatasetMetadata,
+    summary="ESCO subset version, source and attribution",
+)
+def get_esco_metadata(current_user: User = Depends(get_current_user)):
+    """Returns the exact ESCO dataset version and licence note."""
+    return esco_data.metadata()
+
+
+@router.get(
+    "/esco/occupations",
+    response_model=List[EscoOccupationSummary],
+    summary="List the real ESCO occupation reference subset",
+)
+def list_esco_occupations(current_user: User = Depends(get_current_user)):
+    """
+    Returns the imported ESCO subset with genuine ESCO URIs and codes.
+
+    This is reference data for occupation discovery. It is separate from the
+    curated readiness catalog at ``/career/occupations``.
+    """
+    return esco_data.list_occupations()
+
+
+@router.get(
+    "/esco/occupations/{key}",
+    response_model=EscoOccupationDetail,
+    summary="Get one ESCO occupation with its real skill links",
+)
+def get_esco_occupation(
+    key: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Looks up an ESCO occupation by snapshot key, ESCO code, or URI."""
+    occupation = esco_data.get_occupation(key)
+    if not occupation:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Unknown ESCO occupation '{key}'.",
+        )
+    return {
+        **occupation,
+        "essential_skill_count": len(occupation.get("essential_skills") or []),
+        "optional_skill_count": len(occupation.get("optional_skills") or []),
+        "source": "esco",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Phase D: transparent resume-to-occupation similarity baseline
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/recommendations",
+    response_model=OccupationRecommendationsResponse,
+    summary="Rank O*NET IT occupations by lexical similarity to your resume",
+)
+def occupation_recommendations(
+    limit: int = Query(
+        5,
+        ge=1,
+        le=20,
+        description="Maximum number of ranked occupations to return.",
+    ),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Transparent, deterministic TF-IDF cosine baseline over real O*NET data.
+
+    Uses the authenticated student's latest resume text plus confirmed
+    profile skills and target role. The resume is never returned or logged.
+    Similarity is word overlap only, not a probability of employment.
+    """
+    _require_student(current_user)
+    payload = recommend_for_user(db, current_user, limit=limit)
+    if not payload["recommendations"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Not enough readable profile data to generate recommendations. "
+                "Upload a resume or add skills / a target role to your profile."
+            ),
+        )
+    return payload

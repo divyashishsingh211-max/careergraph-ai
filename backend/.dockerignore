@@ -1,0 +1,16 @@
+# Keep secrets, local databases, caches and test artifacts out of the image.
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+.coverage.*
+htmlcov
+tests
+uploads
+*.log

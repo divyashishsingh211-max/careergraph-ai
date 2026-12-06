@@ -5,7 +5,7 @@ Phase 2: User Profiles
 Provides profile calculation, upserting, retrieval, and mentor listing.
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
@@ -18,6 +18,9 @@ from app.schemas.profile import (
     AlumniProfileResponse,
     CurrentUserProfileResponse,
     AlumniMentorCard,
+    PublicAlumniProfile,
+    PublicProfileResponse,
+    PublicStudentProfile,
 )
 
 
@@ -192,8 +195,13 @@ def upsert_alumni_profile(
     return AlumniProfileResponse.model_validate(profile)
 
 
-def get_public_profile(user_id: int, db: Session) -> Dict[str, Any]:
-    """Retrieves a safe public view of any user and their profile."""
+def get_public_profile(user_id: int, db: Session) -> PublicProfileResponse:
+    """
+    Retrieves the public discovery view for an active user.
+
+    Deliberately excludes email, account/profile row identifiers, CGPA,
+    current year, completed mentorship counts and other private fields.
+    """
     user = db.query(User).filter(User.id == user_id, User.is_active == True).first()
     if not user:
         raise HTTPException(
@@ -201,21 +209,20 @@ def get_public_profile(user_id: int, db: Session) -> Dict[str, Any]:
             detail="User not found or inactive.",
         )
 
-    response: Dict[str, Any] = {
-        "id": user.id,
-        "full_name": user.full_name,
-        "role": user.role.value,
-        "created_at": user.created_at,
-    }
-
+    student_profile = None
+    alumni_profile = None
     if user.role == UserRole.STUDENT and user.student_profile:
-        response["profile"] = StudentProfileResponse.model_validate(user.student_profile)
+        student_profile = PublicStudentProfile.model_validate(user.student_profile)
     elif user.role == UserRole.ALUMNI and user.alumni_profile:
-        response["profile"] = AlumniProfileResponse.model_validate(user.alumni_profile)
-    else:
-        response["profile"] = None
+        alumni_profile = PublicAlumniProfile.model_validate(user.alumni_profile)
 
-    return response
+    return PublicProfileResponse(
+        user_id=user.id,
+        full_name=user.full_name,
+        role=user.role,
+        student_profile=student_profile,
+        alumni_profile=alumni_profile,
+    )
 
 
 def list_alumni_mentors(db: Session, expertise: Optional[str] = None) -> List[AlumniMentorCard]:
@@ -241,7 +248,6 @@ def list_alumni_mentors(db: Session, expertise: Optional[str] = None) -> List[Al
             AlumniMentorCard(
                 user_id=user.id,
                 full_name=user.full_name,
-                email=user.email,
                 company=profile.company,
                 job_title=profile.job_title,
                 years_of_experience=profile.years_of_experience or 0,

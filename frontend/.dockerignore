@@ -1,0 +1,7 @@
+# Keep local dependencies and build output out of the image context.
+node_modules
+dist
+.env
+.env.*
+*.log
+coverage

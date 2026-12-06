@@ -10,22 +10,36 @@ Why a service layer?
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
-from app.models.user import User, UserRole
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse
+from app.models.user import User
+from app.schemas.auth import (
+    PUBLIC_REGISTRATION_ROLES,
+    RegisterRequest,
+    LoginRequest,
+    TokenResponse,
+)
 from app.utils.security import hash_password, verify_password, create_access_token
 
 
 def register_user(request: RegisterRequest, db: Session) -> User:
     """
-    Creates a new user account.
+    Creates a new student or alumni account.
 
     Steps:
-    1. Check if email is already taken.
-    2. Hash the password — never store plaintext.
-    3. Create the User record.
-    4. Commit to database.
-    5. Return the new User.
+    1. Reject any role outside the public-registration allowlist (defense in depth).
+    2. Check if email is already taken.
+    3. Hash the password — never store plaintext.
+    4. Create the User record.
+    5. Commit to database.
+    6. Return the new User.
     """
+    # The schema already enforces this, but repeat the check here so a caller
+    # that bypasses request validation still cannot create an admin account.
+    if request.role not in PUBLIC_REGISTRATION_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Public registration is limited to student and alumni roles.",
+        )
+
     existing = db.query(User).filter(User.email == request.email).first()
     if existing:
         raise HTTPException(

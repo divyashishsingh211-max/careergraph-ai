@@ -78,6 +78,51 @@ npm run build
 Publish `frontend/dist/` from a static host or web server, with a single-page-app fallback to
 `index.html`. Configure the same origin's `/api` proxy to the FastAPI service.
 
+## Container images
+
+The repository includes `backend/Dockerfile`, `frontend/Dockerfile` and `frontend/nginx.conf`.
+Both images build without embedding secrets:
+
+```bash
+docker build -t careergraph-backend ./backend
+docker build -t careergraph-frontend ./frontend
+```
+
+The frontend image serves the static bundle and proxies `/api/` to `http://backend:8000/`,
+stripping the prefix exactly as the Vite development proxy does. Create a shared network and
+provide production settings through a secret-managed environment file:
+
+```bash
+docker network create careergraph
+
+# One-off migration release step, using a backed-up target database.
+docker run --rm --network careergraph --env-file /secure/path/backend.env \
+  careergraph-backend alembic upgrade head
+
+docker run -d --name backend --network careergraph \
+  --env-file /secure/path/backend.env \
+  -v careergraph_uploads:/app/uploads \
+  careergraph-backend
+
+docker run -d --name frontend --network careergraph -p 8080:80 \
+  careergraph-frontend
+```
+
+Terminate TLS at a load balancer or reverse proxy in front of the frontend container. Put
+`/secure/path/backend.env` outside the repository and never pass secrets as build arguments.
+`ENVIRONMENT=production` requires an `https://` CORS origin, so a plain-HTTP container smoke test
+will fail validation by design; test production settings behind the real TLS origin.
+
+These container definitions were prepared but **not executed in the release environment** because
+Docker was unavailable there. Validate the images and network path in staging before relying on
+them. In particular, confirm:
+
+- the migration step completes and `alembic check` is clean;
+- `/health` responds through the frontend's `/api/health` proxy;
+- login, resume upload and the advisor work with the real origin and CORS settings;
+- uploaded resume data is stored in the `careergraph_uploads` volume and included in backups;
+- the container runs as the unprivileged `careergraph` user.
+
 ## Database migrations
 
 - Alembic is the schema history; startup table creation is a development convenience, not a
@@ -161,11 +206,10 @@ service containers. If you use Compose:
 
 ## Release checklist
 
-Before inviting untrusted users, restrict `/auth/register` so clients cannot assign themselves the
-`admin` role. The current development API accepts a client-supplied role, including `admin`, even
-though the web UI exposes only student/alumni choices. It also has no application-level
-authentication throttling. Put those controls at the proxy or API gateway, or change the
-application before release.
+Before inviting untrusted users, add authentication throttling. Public registration is restricted
+to `student` and `alumni` roles, and an `admin` role is rejected with `422`, but the application has
+no application-level authentication throttling. Put rate limits at the proxy or API gateway before
+release.
 
 1. Back up the target database and files; record `alembic current`.
 2. Set production secrets and exact CORS origins; keep `DEBUG=False`.

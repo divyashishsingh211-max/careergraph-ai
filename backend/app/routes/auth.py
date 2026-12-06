@@ -30,7 +30,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 )
 def register(request: RegisterRequest, db: Session = Depends(get_db)):
     """
-    Registers a new student, alumni, or admin.
+    Registers a new student or alumni. Admin accounts cannot be created here.
 
     Input validation happens automatically via Pydantic (RegisterRequest).
     Business logic lives in auth_service.register_user().

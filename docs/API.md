@@ -25,9 +25,9 @@ running.
 | POST | `/auth/login` | Log in and receive a JWT | No |
 | GET | `/auth/me` | Current user | Yes |
 
-The current registration schema also accepts `admin`. The web UI exposes only student and alumni
-choices. Restrict that server-side role assignment before exposing registration to untrusted users;
-see [SECURITY.md](SECURITY.md).
+Public registration accepts only `student` and `alumni`. An `admin` role is rejected with `422`,
+and the service layer independently refuses to create administrators through registration; see
+[SECURITY.md](SECURITY.md).
 
 ## Profiles and mentors
 
@@ -59,6 +59,35 @@ the request.
 | GET | `/career/gap-analysis` | Deterministic readiness analysis, optional `?occupation=` | Student |
 
 Readiness is a weighted coverage metric, not a probability of employment.
+
+## Occupation reference data and recommendations
+
+| Method | Endpoint | Description | Auth |
+| --- | --- | --- | --- |
+| GET | `/career/esco/metadata` | ESCO snapshot version, source and licence note | Yes |
+| GET | `/career/esco/occupations` | ESCO occupation subset with real ESCO URIs and codes | Yes |
+| GET | `/career/esco/occupations/{key}` | ESCO occupation with genuine essential/optional skill links | Yes |
+| GET | `/career/recommendations` | Rank O*NET IT occupations against the current student's evidence | Student |
+
+`/career/recommendations` accepts `limit` from 1 to 20. It uses the authenticated student's latest
+resume text (never returned or logged), confirmed profile skills and target role. Ranking is a
+deterministic TF-IDF cosine similarity over real O*NET 31.0 titles, reported titles, descriptions,
+tasks and software-skill examples. The response includes matched terms or software evidence,
+O*NET-SOC codes and attribution.
+
+Similarity is bounded in `[0, 1]` and measures **lexical overlap only**. It is not a trained model,
+a probability of employment or a qualification judgement. If there is not enough readable input,
+the endpoint returns `400` instead of inventing results.
+
+The checked-in snapshots are subsets, not the complete datasets:
+
+- ESCO 1.2.1 — European Commission reference data, with genuine ESCO occupation and skill URIs.
+- O*NET 31.0 — U.S. Department of Labor, Employment and Training Administration, used under
+  CC BY 4.0. CareerGraph AI reorganised a subset of the source data.
+
+The import scripts under [`backend/scripts/`](../backend/scripts/) support reproducible refreshes
+and offline `--check` validation. Imported records remain separate from the curated readiness
+catalog and are never relabelled as curated data.
 
 ## Skill dependency graph
 

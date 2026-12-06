@@ -27,10 +27,12 @@ python -m pytest -q
 ```
 
 The ordinary suite uses SQLite/in-memory services. The live PostgreSQL and Neo4j tests skip
-cleanly unless their opt-in environment variables are configured. The last release validation of
-the application code recorded **334 passed, 7 skipped**. The seven skips were the two PostgreSQL
-and five Neo4j opt-in tests; those passed in the GitHub Actions `integration` job against
-disposable service containers.
+cleanly unless their opt-in environment variables are configured. The current application-code
+suite records **389 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
+opt-in tests; those passed in the GitHub Actions `integration` job against disposable service
+containers. The additions since the previous baseline cover production configuration validation,
+upload spoofing/error hygiene, public-profile privacy, dataset integrity and the occupation
+recommendation API.
 
 Useful focused runs:
 
@@ -87,14 +89,14 @@ npm run test
 npm run build
 ```
 
-The last release validation of the application code recorded **60 passing frontend tests across
-10 Vitest files** and a successful production build. The documentation-only pass does not change
-frontend behavior; the final CI run for the new revision is the authoritative check for this
-commit. `pip check` and `npm audit --audit-level=high` were also clean at the time of the run.
+The last release validation of the application code recorded **62 passing frontend tests across
+10 Vitest files**, a clean lint run and a successful production build. `pip check` and
+`npm audit --audit-level=high` were also clean at the time of the run.
 
 Coverage includes authentication pages, navbar behavior, resume review and provenance
-preservation, readiness and gap selection, roadmap ordering/progress, GitHub verification,
-assessments, mentor matching and requests, and advisor loading/success/error/empty states.
+preservation, readiness and gap selection, O*NET suggestion rendering and no-data fallback,
+roadmap ordering/progress, GitHub verification, assessments, mentor matching and requests, and
+advisor loading/success/error/empty states.
 
 ## Migrations and dependency consistency
 

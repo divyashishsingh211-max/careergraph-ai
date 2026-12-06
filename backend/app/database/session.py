@@ -10,7 +10,7 @@ Switching databases is a single env-variable change.
 No code changes required.
 """
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from app.config import get_settings
 
@@ -28,6 +28,14 @@ engine = create_engine(
     connect_args=connect_args,
     echo=settings.DEBUG,   # logs SQL when DEBUG=True
 )
+
+if settings.DATABASE_URL.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+        """SQLite disables FK enforcement by default; enable it per connection."""
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -56,8 +64,9 @@ def get_db():
 def create_tables():
     """
     Creates all tables defined in the models.
-    Called on application startup for development.
-    In production, use Alembic migrations instead.
+
+    Only used for local development and tests. Staging/production must apply
+    Alembic migrations so schema changes are versioned and reviewable.
     """
     # Import all models so Base.metadata knows about them
     from app.models import (  # noqa: F401

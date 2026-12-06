@@ -101,6 +101,9 @@ export const careerAPI = {
   getOccupation: (key) => api.get(`/career/occupations/${encodeURIComponent(key)}`),
   getGapAnalysis: (occupation) =>
     api.get('/career/gap-analysis', { params: occupation ? { occupation } : {} }),
+  // Transparent TF-IDF lexical baseline over the versioned O*NET subset.
+  getRecommendations: (limit = 5) =>
+    api.get('/career/recommendations', { params: { limit } }),
 }
 
 // ─── Skill Graph endpoints (Phase 5A) ────────────────────────────────────────

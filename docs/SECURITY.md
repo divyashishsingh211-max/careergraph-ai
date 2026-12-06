@@ -110,10 +110,10 @@ There is no bug-bounty program or response-time guarantee.
 
 - No formal security audit, penetration test or compliance certification has been performed.
 - No MFA, password reset, refresh-token rotation, audit log, per-user LLM quota or WAF is included.
-- Public registration accepts a client-supplied role, including `admin`, although the web UI shows
-  only student/alumni choices. Authentication also has no application-level throttling. This is not
-  safe for an untrusted deployment. Restrict registration roles and add rate limits at the proxy or
-  API gateway before exposing the service.
+- Public registration is restricted to `student` and `alumni` roles; an `admin` role supplied to
+  the API is rejected with `422`. Admin accounts must be provisioned out-of-band. Authentication
+  has no application-level throttling, so add rate limits at the proxy or API gateway before
+  exposing the service.
 - JWT in `localStorage` is exposed to XSS; deployment CSP and dependency hygiene are essential.
 - The public GitHub integration is unauthenticated and subject to GitHub's 60-request/hour IP rate
   limit.

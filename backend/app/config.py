@@ -4,9 +4,29 @@ Reads all settings from environment variables.
 Secrets must NEVER be hardcoded here.
 """
 
-from pydantic_settings import BaseSettings
 from functools import lru_cache
-import os
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings
+
+# Placeholder values that must never be accepted for a shared deployment.
+INSECURE_SECRET_KEYS = frozenset(
+    {
+        "change-this-before-any-deployment",
+        "change-me",
+        "changeme",
+        "secret",
+        "secret-key",
+        "your-secret-key",
+        "dev-secret",
+        "development-secret",
+        "test-secret",
+        "replace-with-a-64-character-random-secret-key",
+    }
+)
+MIN_SECRET_KEY_LENGTH = 32
+ALLOWED_JWT_ALGORITHMS = frozenset({"HS256", "HS384", "HS512"})
+MAX_TOKEN_LIFETIME_MINUTES = 60 * 24 * 30  # 30 days
 
 
 class Settings(BaseSettings):
@@ -49,6 +69,70 @@ class Settings(BaseSettings):
     LLM_TEMPERATURE: float = 0.2
     RAG_TOP_K: int = 6
     RAG_MIN_SCORE: float = 1.0
+
+    @model_validator(mode="after")
+    def validate_security_settings(self):
+        """
+        Fail fast on unsafe configuration.
+
+        Local development keeps the documented placeholder for convenience,
+        but production must provide a unique high-entropy SECRET_KEY, explicit
+        HTTPS CORS origins, a non-SQLite database and DEBUG disabled.
+        """
+        if self.ALGORITHM not in ALLOWED_JWT_ALGORITHMS:
+            raise ValueError(
+                "ALGORITHM must be one of "
+                f"{sorted(ALLOWED_JWT_ALGORITHMS)}; unsigned or unknown JWT "
+                "algorithms are rejected."
+            )
+        if not (0 < self.ACCESS_TOKEN_EXPIRE_MINUTES <= MAX_TOKEN_LIFETIME_MINUTES):
+            raise ValueError(
+                "ACCESS_TOKEN_EXPIRE_MINUTES must be greater than zero and at "
+                f"most {MAX_TOKEN_LIFETIME_MINUTES} (30 days)."
+            )
+
+        if self.ENVIRONMENT.strip().lower() not in {"production", "prod"}:
+            return self
+
+        secret = self.SECRET_KEY.strip()
+        weak = (
+            len(secret) < MIN_SECRET_KEY_LENGTH
+            or secret.lower() in INSECURE_SECRET_KEYS
+            or len(set(secret)) < 8
+        )
+        if weak:
+            raise ValueError(
+                "SECRET_KEY must be set to a unique value of at least "
+                f"{MIN_SECRET_KEY_LENGTH} characters in production; the "
+                "development placeholder and known weak values are rejected."
+            )
+
+        if self.DEBUG:
+            raise ValueError("DEBUG must be False in production.")
+
+        if self.DATABASE_URL.strip().lower().startswith("sqlite"):
+            raise ValueError(
+                "Production requires a non-SQLite DATABASE_URL "
+                "(for example PostgreSQL); SQLite is local-development only."
+            )
+
+        if not self.CORS_ORIGINS:
+            raise ValueError(
+                "Production requires at least one explicit HTTPS origin in "
+                "CORS_ORIGINS."
+            )
+        for origin in self.CORS_ORIGINS:
+            normalized = str(origin).strip().rstrip("/")
+            if normalized == "*":
+                raise ValueError(
+                    "CORS_ORIGINS may not contain '*' when credentials are enabled."
+                )
+            if not normalized.startswith("https://"):
+                raise ValueError(
+                    "Production CORS_ORIGINS must use explicit https:// origins "
+                    f"(received {origin!r})."
+                )
+        return self
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "case_sensitive": True}
 

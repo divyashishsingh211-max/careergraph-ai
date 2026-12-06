@@ -17,6 +17,7 @@ vi.mock('../services/api', () => ({
     listOccupations: vi.fn(),
     getOccupation: vi.fn(),
     getGapAnalysis: vi.fn(),
+    getRecommendations: vi.fn(),
   },
   profileAPI: { getMeProfile: vi.fn() },
   formatApiError: (_e, fallback) => fallback,
@@ -50,6 +51,32 @@ const GAP = {
   disclaimer: 'It is a deterministic coverage metric, not a probability of getting hired.',
 }
 
+const RECOMMENDATIONS = {
+  input_source: 'latest_resume',
+  resume_id: 7,
+  query_skill_count: 9,
+  dataset: 'O*NET',
+  dataset_version: '31.0',
+  license: 'CC BY 4.0',
+  attribution: 'U.S. Department of Labor, Employment and Training Administration.',
+  methodology: 'TF-IDF cosine similarity over O*NET text.',
+  disclaimer: 'Lexical similarity only; not a probability of employment.',
+  recommendations: [
+    {
+      code: '15-1252.00',
+      title: 'Software Developers',
+      description: 'Develop software applications.',
+      similarity: 0.6543,
+      matched_terms: ['react', 'javascript', 'api'],
+      matched_software_skills: [
+        { skill: 'React', onet_example: 'React', hot_technology: true },
+        { skill: 'JavaScript', onet_example: 'JavaScript', hot_technology: false },
+      ],
+      onet_url: 'https://www.onetonline.org/link/summary/15-1252.00',
+    },
+  ],
+}
+
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -70,6 +97,7 @@ beforeEach(() => {
     data: { student_profile: { target_role: 'Frontend Developer' } },
   })
   careerAPI.getGapAnalysis.mockResolvedValue({ data: GAP })
+  careerAPI.getRecommendations.mockResolvedValue({ data: RECOMMENDATIONS })
 })
 
 describe('CareerGapPage', () => {
@@ -131,6 +159,32 @@ describe('CareerGapPage', () => {
 
     expect(await screen.findByText(/Select a target occupation/i)).toBeInTheDocument()
     expect(screen.queryByTestId('gap-analysis')).not.toBeInTheDocument()
+  })
+
+  it('shows attributed O*NET suggestions with lexical-overlap wording', async () => {
+    renderPage()
+
+    const panel = await screen.findByTestId('occupation-recommendations')
+    expect(within(panel).getByText('Suggested occupations')).toBeInTheDocument()
+    expect(within(panel).getByText('O*NET 31.0')).toBeInTheDocument()
+    expect(within(panel).getByText('Software Developers')).toBeInTheDocument()
+    expect(within(panel).getByText('65% lexical overlap')).toBeInTheDocument()
+    expect(within(panel).getByText(/latest resume text/i)).toBeInTheDocument()
+    expect(within(panel).getAllByText(/not a probability/i).length).toBeGreaterThan(0)
+    expect(
+      within(panel).getByRole('link', { name: /Software Developers on O\*NET/i })
+    ).toHaveAttribute('href', 'https://www.onetonline.org/link/summary/15-1252.00')
+  })
+
+  it('hides suggestions when there is not enough profile data', async () => {
+    careerAPI.getRecommendations.mockRejectedValue(
+      Object.assign(new Error('no data'), { response: { status: 400 } })
+    )
+
+    renderPage()
+    await screen.findByTestId('gap-analysis')
+
+    expect(screen.queryByTestId('occupation-recommendations')).not.toBeInTheDocument()
   })
 
   it('offers a link to build the roadmap', async () => {
