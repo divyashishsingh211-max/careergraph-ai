@@ -139,10 +139,13 @@ export default function AppLayout({ children }) {
     }
   }, [menuOpen])
 
+  // Signing out intentionally ends on the sign-in page. The protected-route
+  // guard would redirect here once the session clears; naming the destination
+  // keeps the outcome explicit instead of depending on render ordering.
   const handleLogout = () => {
     closeMenu()
     logout()
-    navigate('/')
+    navigate('/login', { replace: true })
   }
 
   return (

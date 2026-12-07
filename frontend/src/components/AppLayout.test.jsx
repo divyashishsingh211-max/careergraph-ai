@@ -30,6 +30,7 @@ function renderShell(initialPath = '/dashboard') {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
+        <Route path="/login" element={<h1>Sign in page</h1>} />
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<h1>Dashboard page</h1>} />
           <Route path="/profile" element={<h1>Profile page</h1>} />
@@ -146,14 +147,14 @@ describe('AppLayout', () => {
     expect(logout).toHaveFocus()
   })
 
-  it('logs out and navigates to the public landing page', async () => {
+  it('logs out and returns to the sign-in page', async () => {
     const user = userEvent.setup()
     renderShell()
 
     await user.click(screen.getByRole('button', { name: 'Log out' }))
 
     expect(auth.logout).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('heading', { name: 'Home page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in page' })).toBeInTheDocument()
   })
 
   it('renders exactly one main landmark for the skip link target', () => {
