@@ -1,6 +1,6 @@
 # Deployment
 
-CareerGraph AI has a live public deployment (verified 2026-12-06) as well as the local,
+CareerGraph AI has a live public deployment (re-verified 2026-12-07) as well as the local,
 CI-verified application described below. The hosted instance runs on free tiers and has no uptime
 or support guarantee; the first request after an idle period can take tens of seconds while Render
 starts the API. Treat it as a demonstration, not a production SLA.
@@ -29,8 +29,33 @@ starts the API. Treat it as a demonstration, not a production SLA.
 - The live API uses `GRAPH_BACKEND=memory` and has no OpenRouter key, so the advisor returns its
   deterministic cited fallback. GitHub verification depends on GitHub's public API and can return
   `503` when Render's shared IP is rate-limited.
-- Synthetic end-to-end accounts were reported removed after earlier verification. Do not assume
-  the current database is empty; check the live environment before any data operation.
+- The frontend uses the redesigned public/workspace layout: a top navigation for marketing and auth
+  pages, and a grouped sidebar with an accessible mobile drawer for signed-in pages.
+- The hosted database contains synthetic demo records created after an explicitly approved dry-run.
+  Do not seed it again without fresh approval. All demo credentials remain local and gitignored.
+
+## Hosted demo data
+
+The production Neon branch was seeded on 2026-12-07 with synthetic demonstration records:
+
+| Record | Count |
+| --- | --- |
+| Student accounts | 10 |
+| Alumni mentor accounts | 5 |
+| Student/alumni profiles | 15 |
+| Assessment attempts | 10 |
+| Learning roadmaps | 10 |
+| Mentorship requests | 6 |
+
+Three pre-existing non-demo accounts were preserved and were not modified. The seeder was run only
+after a reviewed dry-run and explicit owner approval. Credentials were written to the local,
+gitignored `DEMO_CREDENTIALS.txt`; no demo password is printed by the seeder or committed.
+
+A follow-up dry-run confirmed idempotency: every demo email was reused and no related record was
+created again. The seeder skips an existing demo account entirely, including its profile and
+relationships, so a partial run will **not** repair or backfill that account. It never resets data.
+Do not run it against production again without a fresh reviewed dry-run and explicit approval, and
+never use destructive resets or truncation on this database.
 
 ## Supported architecture
 

@@ -6,6 +6,22 @@ service.
 
 ## Unreleased
 
+### Demonstration-ready redesign and seeded workspace
+
+- Added a grouped authenticated sidebar shell with active-route marking, a focus-trapped mobile
+  drawer, inert background content, Escape/backdrop dismissal and focus restoration.
+- Rebuilt the student dashboard as a data-driven command center with readiness, target career,
+  evidence metrics, roadmap, assessment, mentorship and advisor panels. Failed widgets render as
+  explicit errors, never as fabricated zeros.
+- Refreshed the design tokens, typography, public pages and every authenticated page; fixed two
+  WCAG AA contrast issues found by axe-core.
+- Added 9 app-shell tests. The current suite records 83 frontend tests across 13 files.
+- Seeded the hosted Neon production branch after a reviewed dry-run and explicit owner approval:
+  10 students, 5 alumni, 15 profiles, 10 assessments, 10 roadmaps and 6 mentorships, with existing
+  non-demo accounts preserved. Credentials remain local and gitignored.
+- Updated the README, demonstration runbook, deployment and testing documentation, plus fresh
+  screenshots of the redesigned interface.
+
 ### Occupation intelligence, learning guidance and hardening
 
 - Added production configuration validation, public-profile privacy boundaries, upload magic-byte
@@ -21,7 +37,7 @@ service.
   and honest provider-failure states.
 - Added a local, read-only stdio MCP server over curated data.
 - Added frontend opportunity search and roadmap study links while preserving the existing design.
-- Verified 429 backend tests passed with 7 opt-in skips, 65 frontend tests passed, lint/build clean,
+- Verified 436 backend tests passed with 7 opt-in skips, 83 frontend tests passed, lint/build clean,
   dataset checks and `alembic check` clean, and a live local HTTP smoke flow successful.
 
 ### Documentation and repository polish

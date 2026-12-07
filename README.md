@@ -40,8 +40,9 @@ answer is validated for citations and links, not for factual truth.
 
 **Project status:** local-development release with a hosted demonstration; backend, frontend
 and PostgreSQL + Neo4j integration checks are configured in CI. The hosted demo runs on free tiers,
-can cold-start, and has no uptime guarantee. See [Live demo](#live-demo) and the
-[honest limitations](#limitations-and-security).
+can cold-start, and has no uptime guarantee. It includes a redesigned responsive workspace and
+seeded synthetic student/alumni accounts for the walkthrough. Credentials are shared privately and
+never committed. See [Live demo](#live-demo) and the [honest limitations](#limitations-and-security).
 
 ## Live demo
 
@@ -53,6 +54,12 @@ The documented deployment uses Vercel, Render and Neon PostgreSQL. Verify curren
 health and configuration before presenting: the API can take tens of seconds to wake after idle.
 If no OpenRouter key is configured, the advisor uses its deterministic cited fallback. GitHub
 verification can return `503` when GitHub’s unauthenticated rate limit is exhausted.
+
+The hosted database contains 10 synthetic student accounts and 5 synthetic alumni mentors for the
+demonstration, with profiles, assessments, roadmaps and mentorship requests. Their credentials live
+only in the local, gitignored `DEMO_CREDENTIALS.txt` file and are never published. All demo people
+and organisations are synthetic. Do not enter real personal data into the hosted instance. See the
+[demonstration runbook](docs/DEMO.md) for the production-data rules and walkthrough.
 
 ## Screenshots
 
@@ -88,6 +95,7 @@ Screenshot provenance and the synthetic-data note are documented in
 | Capability | Status | What is implemented |
 | --- | --- | --- |
 | Authentication and roles | Implemented | JWT login, bcrypt passwords, student/alumni/admin roles, protected routes |
+| Interface and navigation | Implemented | Public top navigation; signed-in grouped sidebar with an accessible mobile drawer; data-driven dashboard command center and refreshed responsive pages |
 | Student and alumni profiles | Implemented | Education, target role, skills, expertise, availability, completion score |
 | Resume intelligence | Implemented | PDF/DOCX/TXT extraction, curated taxonomy matching, confidence and evidence, student-controlled review |
 | Skill-gap analysis | Implemented | Occupations with weighted required/optional skills and per-skill contributions |
@@ -148,8 +156,9 @@ employment, and the API returns that disclaimer with the result.
   <img src="docs/assets/architecture.svg" alt="CareerGraph AI architecture: React frontend, FastAPI API, deterministic services, PostgreSQL/SQLite, optional Neo4j, curated corpus, and the grounded advisor with optional OpenRouter and citation validation" width="100%">
 </p>
 
-- **React 19 + Vite SPA** provides authenticated route guards, dashboard, resume review, gap
-  analysis, roadmaps, assessments, verification, mentors and the advisor.
+- **React 19 + Vite SPA** provides authenticated route guards, a responsive public/workspace shell,
+  dashboard, resume review, gap analysis, roadmaps, assessments, verification, mentors and the
+  advisor.
 - **FastAPI** owns HTTP validation, JWT authentication and ownership/role boundaries.
 - **Deterministic services** implement extraction, scoring, graph traversal, grading, ranking and
   roadmap ordering.
@@ -181,8 +190,9 @@ The detailed component boundaries, request flows and fallback behavior are in
 | CI | GitHub Actions; Python 3.14, Node 22, PostgreSQL and Neo4j service containers |
 
 Versions come from `backend/requirements.txt` and `frontend/package.json`. Tailwind CSS is
-integrated alongside a substantial custom CSS design system; the UI styles live in
-`frontend/src/index.css`.
+integrated alongside a substantial custom CSS design system. The design tokens and shared components
+live in `frontend/src/index.css`; the authenticated shell and dashboard composition live in
+`frontend/src/app-shell.css`.
 
 ## Quick start
 
@@ -276,7 +286,8 @@ printed to the terminal or committed. Existing accounts with matching demo email
 including their profiles and relationships. A partially completed run will not fill in missing data for
 existing accounts; use a fresh isolated demo database rather than modifying those users. PostgreSQL
 requires `--confirm-production`; never use it against production without explicit approval. Keep the
-credentials file private and do not use a shared machine.
+credentials file private and do not use a shared machine. The hosted demo has already been seeded
+after a reviewed dry-run; do not re-seed it without fresh approval.
 
 ### Optional PostgreSQL and Neo4j
 
@@ -366,31 +377,37 @@ npm run build
 
 ### Verified results
 
-The last application-code verification (2026-12-06) recorded:
+The current application-code verification (2026-12-07) recorded:
 
-- **431 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
+- **436 backend tests passed, 7 skipped.** The skips are the opt-in live PostgreSQL and Neo4j
   tests; those passed in the GitHub Actions integration job against disposable service containers.
-- **66 frontend tests passed across 10 Vitest files**, lint clean and production build successful.
+  The seeding safety/idempotency tests also pass on Windows.
+- **83 frontend tests passed across 13 Vitest files**, including 9 new tests for the authenticated
+  app shell (role-specific navigation, active route, drawer, Tab trap, Escape/backdrop dismissal,
+  focus restore and logout). Lint is clean and the production build succeeds.
 - `pip check` reported no broken requirements and `npm audit --omit=dev` reported 0 vulnerabilities
   at the time of the run.
 - ESCO/O*NET `--check` imports, `alembic check`, the recommender evaluation floors and a live local
   HTTP smoke flow all passed.
 - Live PostgreSQL 16 migration/round-trip tests and Neo4j 5.24 adapter tests passed in the
   `integration` job.
-- The deployed 20-workflow E2E covered registration/login, profile creation, resume upload and
-  confirmation, skill gap, recommendations, roadmap generation and progress, assessments, learning
-  resources, mentorship, opportunities, advisor fallback, CORS, SPA routing and persistence. All
-  core workflows passed; GitHub verification was the only external `503` because Render's shared IP
-  hit GitHub's unauthenticated rate limit.
-- Headless Edge verified landing, registration, dashboard, a protected deep link, logout/session
-  clearing and re-login on the live Vercel URL. Full visual and axe QA was not repeated on the
-  hosted instance. Synthetic accounts were deleted after the run.
+- The redesigned interface was scanned with axe-core using WCAG 2 A/AA rules across **32 desktop
+  and mobile page states**, including the open mobile drawer and both student and alumni shells:
+  **0 violations**. Headless Edge verified every major page at 1440px and 390px.
+- The production demo database was seeded after an explicit dry-run review: 10 students, 5 alumni,
+  15 profiles, 10 assessments, 10 roadmaps and 6 mentorships, with 3 pre-existing non-demo users
+  preserved. A second dry-run confirmed idempotency (`created=0`, all demo accounts reused).
 
-A Chrome-only release QA pass also recorded 115/115 student/alumni checks, 38/38 advisor checks,
-68/68 responsive checks and 0 axe-core WCAG A/AA violations across 16 page states. This is not
-Firefox/Safari coverage, a Lighthouse result, a screen-reader session or formal WCAG certification.
+The earlier pre-redesign release QA pass also recorded 115/115 student/alumni checks, 38/38 advisor
+checks, 68/68 responsive checks and 0 axe-core WCAG A/AA violations across 16 page states. The former
+hosted 20-workflow E2E covered registration/login, profile creation, resume upload and confirmation,
+skill gap, recommendations, roadmap generation and progress, assessments, learning resources,
+mentorship, opportunities, advisor fallback, CORS, SPA routing and persistence; GitHub verification
+was the only external `503` because Render's shared IP hit GitHub's unauthenticated rate limit. None
+of this is Firefox/Safari coverage, a Lighthouse result, a screen-reader session or formal WCAG
+certification.
 
-The documentation-only revision is verified by the same CI workflow. Inspect the latest run at
+Inspect the latest CI run at
 [Actions](https://github.com/divyashishsingh211-max/careergraph-ai/actions/workflows/ci.yml). The complete
 matrix, opt-in integration setup and known gaps are in [`docs/TESTING.md`](docs/TESTING.md).
 
@@ -426,8 +443,10 @@ careergraph-ai/
 
 - **Hosted demo is best-effort.** The Vercel frontend is public; the Render free API spins down when
   idle, so the first request can be slow. The demo has no uptime, support or data-retention
-  guarantee, and synthetic test accounts are removed. The Vercel project is currently CLI-deployed
-  because Git auto-connect failed; pushes do not automatically update the frontend.
+  guarantee. It currently contains synthetic seeded student/alumni accounts; demo credentials are
+  shared privately and are never committed. Existing non-demo accounts are preserved. The Vercel
+  project is currently CLI-deployed because Git auto-connect failed; pushes do not automatically
+  update the frontend.
 - **Optional paid LLM.** OpenRouter is disabled by default. A live provider call has not been
   verified without a key. If enabled, add gateway spend caps and monitoring; the in-process
   rate-limit bucket is coarse and there is no per-user LLM quota.
@@ -446,9 +465,9 @@ careergraph-ai/
   self-declared and always unverified.
 - **Live service coverage.** PostgreSQL and Neo4j are verified via CI service containers. Local
   Docker Compose was not executed in the release environment.
-- **Browser coverage.** QA was Chrome-only. The hosted instance also passed a headless Edge
-  landing/auth/logout/re-login check, but Firefox, Safari, iOS, Lighthouse and screen-reader
-  testing are not claimed.
+- **Browser coverage.** The redesigned interface was verified in headless Edge at 1440px and 390px
+  and scanned with axe-core (WCAG 2 A/AA, 0 violations across 32 states). Firefox, Safari, iOS,
+  Lighthouse and screen-reader testing are not claimed.
 - **Authentication limitations.** JWT is stored in `localStorage`; there is no MFA, password reset,
   refresh-token rotation or per-user LLM quota. Public registration is limited to student/alumni
   roles and rejects `admin` with `422`. Application-level rate limits are per process, so a
@@ -479,6 +498,7 @@ Contribution guidance, branch/PR expectations, test requirements and secret-hand
 - [Read-only MCP server](docs/MCP.md)
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
+- [Demonstration runbook](docs/DEMO.md)
 - [Changelog](CHANGELOG.md)
 - [Documentation assets](docs/assets/README.md)
 

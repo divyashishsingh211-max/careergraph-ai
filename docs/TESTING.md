@@ -16,7 +16,7 @@ coverage percentage, a formal accessibility certification or a live LLM-provider
 | Live PostgreSQL schema and round trip | Pytest opt-in | CI service container; local when configured | PostgreSQL 16 |
 | Live Neo4j seeding/traversal/lifecycle | Pytest opt-in | CI service container; local when configured | Neo4j 5.24 |
 | Real-browser workflow and responsive smoke checks | Playwright Core + Google Chrome | Release QA on the maintainer machine | Running app; synthetic data |
-| Hosted deployment HTTP E2E and headless-Edge auth flow | Pytest + httpx, Playwright Core + Microsoft Edge | Verified 2026-12-06 against production | Neon PostgreSQL, Render, Vercel; synthetic accounts |
+| Hosted deployment HTTP E2E and headless-Edge auth flow | Pytest + httpx, Playwright Core + Microsoft Edge | Verified 2026-12-07 against production | Neon PostgreSQL, Render, Vercel; synthetic accounts |
 | Automated accessibility scan | axe-core in Chrome | Release QA | Running app |
 
 ## Backend tests
@@ -29,13 +29,14 @@ python -m pytest -q
 
 The ordinary suite uses SQLite/in-memory services. The live PostgreSQL and Neo4j tests skip
 cleanly unless their opt-in environment variables are configured. The current application-code
-suite records **431 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
+suite records **436 passed, 7 skipped**. The seven skips are the two PostgreSQL and five Neo4j
 opt-in tests; those passed in the GitHub Actions `integration` job against disposable service
 containers. The additions since the previous baseline cover production configuration validation,
 upload spoofing/error hygiene, public-profile privacy, dataset integrity, the occupation
 recommendation API and evidence, learning-resource endpoints and roadmap attachment, assessment
 weak-skill guidance, rate limiting/security headers, Jobicy opportunity normalization and caching,
-and the read-only MCP server.
+and the read-only MCP server. The demo-seeder safety suite is also verified on Windows (including
+the POSIX-only file-mode assertion guard).
 
 Useful focused runs:
 
@@ -98,15 +99,16 @@ npm run test
 npm run build
 ```
 
-The last release validation of the application code recorded **66 passing frontend tests across
-10 Vitest files**, a clean lint run and a successful production build. `pip check` and
+The last release validation of the application code recorded **83 passing frontend tests across
+13 Vitest files**, a clean lint run and a successful production build. `pip check` and
 `npm audit --omit=dev` were also clean at the time of the run.
 
-Coverage includes authentication pages, navbar behavior, resume review and provenance
-preservation, readiness and gap selection, O*NET suggestion rendering and no-data fallback, live
-opportunity attribution/empty-state handling, roadmap ordering/progress and curated study links,
-GitHub verification, assessments, mentor matching and requests, and advisor
-loading/success/error/empty states.
+Coverage includes authentication pages, navbar behavior, the authenticated app shell (role-specific
+navigation, active route, mobile drawer, Escape/backdrop dismissal and logout), dashboard honest
+empty/error states, resume review and provenance preservation, readiness and gap selection, O*NET
+suggestion rendering and no-data fallback, live opportunity attribution/empty-state handling,
+roadmap ordering/progress and curated study links, GitHub verification, assessments, mentor matching
+and requests, and advisor loading/success/error/empty states.
 
 ## Migrations and dependency consistency
 
@@ -147,8 +149,16 @@ The workflow uses read-only repository permissions. Inspect the latest run for `
 
 ## Browser QA record
 
-A Chrome-only release QA pass was performed against a throwaway SQLite database and the Vite dev
-server using synthetic accounts:
+The redesigned interface was verified on 2026-12-07 with Playwright Core and headless Microsoft Edge:
+
+- 32 student, alumni and public page states at 1440px and 390px, including the open mobile drawer;
+- every major route rendered against seeded data with no layout overflow or console exceptions
+  beyond the expected optional `/resume/latest` 404;
+- axe-core scan using WCAG 2 A/AA rules: **0 reported violations** after fixing two contrast issues
+  on the profile page (selected-role chip and alumni availability helper text).
+
+An earlier pre-redesign Chrome-only release QA pass was performed against a throwaway SQLite
+database and the Vite dev server using synthetic accounts:
 
 - 115/115 checks in the student/alumni journey;
 - 38/38 advisor checks at 1440px and 390px;
@@ -157,8 +167,8 @@ server using synthetic accounts:
 
 These were verification tools kept outside the repository, not a committed browser-test suite.
 They do not constitute Firefox/Safari coverage, Lighthouse results, a screen-reader session or a
-formal WCAG conformance certification. The README screenshots were captured from the running app
-with synthetic demo records on 2026-10-27.
+formal WCAG conformance certification. README screenshots were recaptured from the redesigned app
+with synthetic demo records on 2026-12-07.
 
 ## Documentation checks
 

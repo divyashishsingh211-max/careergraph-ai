@@ -335,7 +335,7 @@ export default function ProfilePage() {
                         className="badge badge-info"
                         style={{
                           cursor: 'pointer',
-                          background: studentForm.target_role === r ? 'var(--color-brand-primary)' : 'rgba(99,102,241,0.1)',
+                          background: studentForm.target_role === r ? 'var(--color-brand-dim)' : 'rgba(99,102,241,0.1)',
                           color: studentForm.target_role === r ? '#fff' : 'var(--color-brand-light)',
                           border: 'none',
                         }}
@@ -779,7 +779,7 @@ export default function ProfilePage() {
                         style={{ cursor: 'pointer', display: 'block' }}
                       >
                         <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Open to mentoring</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                           Allows students to discover you in the mentor directory
                         </div>
                       </label>

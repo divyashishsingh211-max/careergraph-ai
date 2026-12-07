@@ -1,18 +1,23 @@
 /**
  * App — root component with routing and layout landmarks.
  *
+ * Layouts:
+ *   PublicLayout     marketing and auth pages with the top navigation.
+ *   ProtectedLayout  signed-in workspace with the application sidebar.
+ *
  * Route protection:
  *   ProtectedRoute   redirects to /login when there is no session.
  *   PublicOnlyRoute  redirects authenticated users away from auth pages.
  *
- * Layout: a skip link, the sticky navigation, and a single <main> landmark.
- * Scroll position resets on navigation so long pages do not open mid-scroll.
+ * A single skip link precedes the chrome, and each layout exposes exactly one
+ * <main> landmark. Scroll position resets on navigation.
  */
 
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import AuthProvider from './context/AuthProvider'
 import { useAuth } from './hooks/useAuth'
+import AppLayout from './components/AppLayout'
 import Navbar from './components/Navbar'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -59,6 +64,31 @@ function PublicOnlyRoute({ children }) {
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />
 }
 
+function PublicLayout() {
+  return (
+    <>
+      <Navbar />
+      <main id="main-content">
+        <Suspense fallback={<Loader />}>
+          <Outlet />
+        </Suspense>
+      </main>
+    </>
+  )
+}
+
+function ProtectedLayout() {
+  return (
+    <ProtectedRoute>
+      <AppLayout>
+        <Suspense fallback={<Loader />}>
+          <Outlet />
+        </Suspense>
+      </AppLayout>
+    </ProtectedRoute>
+  )
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -73,12 +103,9 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <Navbar />
-        <main id="main-content">
-          <Suspense fallback={<Loader />}>
-            <Routes>
+        <Routes>
+          <Route element={<PublicLayout />}>
             <Route path="/" element={<LandingPage />} />
-
             <Route
               path="/login"
               element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>}
@@ -87,47 +114,21 @@ export default function App() {
               path="/register"
               element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>}
             />
-            <Route
-              path="/dashboard"
-              element={<ProtectedRoute><DashboardPage /></ProtectedRoute>}
-            />
-            <Route
-              path="/profile"
-              element={<ProtectedRoute><ProfilePage /></ProtectedRoute>}
-            />
-            <Route
-              path="/resume"
-              element={<ProtectedRoute><ResumePage /></ProtectedRoute>}
-            />
-            <Route
-              path="/career-gap"
-              element={<ProtectedRoute><CareerGapPage /></ProtectedRoute>}
-            />
-            <Route
-              path="/roadmap"
-              element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>}
-            />
-            <Route
-              path="/assessments"
-              element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>}
-            />
-            <Route
-              path="/mentors"
-              element={<ProtectedRoute><MentorsPage /></ProtectedRoute>}
-            />
-            <Route
-              path="/verification"
-              element={<ProtectedRoute><VerificationPage /></ProtectedRoute>}
-            />
-            <Route
-              path="/advisor"
-              element={<ProtectedRoute><AdvisorPage /></ProtectedRoute>}
-            />
-
             <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </main>
+          </Route>
+
+          <Route element={<ProtectedLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/resume" element={<ResumePage />} />
+            <Route path="/career-gap" element={<CareerGapPage />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
+            <Route path="/assessments" element={<AssessmentsPage />} />
+            <Route path="/mentors" element={<MentorsPage />} />
+            <Route path="/verification" element={<VerificationPage />} />
+            <Route path="/advisor" element={<AdvisorPage />} />
+          </Route>
+        </Routes>
       </BrowserRouter>
     </AuthProvider>
   )

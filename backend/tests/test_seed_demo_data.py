@@ -1,5 +1,6 @@
 """Tests for backend/scripts/seed_demo_data.py and end-to-end seeded journeys."""
 
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -197,4 +198,5 @@ def test_existing_demo_email_is_never_populated_or_linked(db_session, tmp_path):
     assert db_session.query(Roadmap).filter_by(user_id=existing.id).count() == 0
     assert db_session.query(MentorshipRequest).filter_by(student_id=existing.id).count() == 0
     assert 'stale-password' not in credentials.read_text()
-    assert credentials.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":
+        assert credentials.stat().st_mode & 0o777 == 0o600
