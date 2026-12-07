@@ -9,20 +9,19 @@ image host is required.
 | `architecture.svg` | System architecture diagram | Original SVG based on the implemented components |
 | `github-social-preview.svg` | Editable source for the social preview | Original SVG created for this repository |
 | `github-social-preview.png` | GitHub repository social preview (1280x640) | Rendered locally from the SVG |
-| `screenshots/dashboard.png` | Dashboard | Running app, synthetic demo data |
-| `screenshots/resume.png` | Resume analysis/review | Running app, synthetic demo data |
-| `screenshots/career-gap.png` | Skill gaps and readiness | Running app, synthetic demo data |
-| `screenshots/roadmap.png` | Learning roadmap | Running app, synthetic demo data |
-| `screenshots/advisor.png` | Grounded advisor with cited sources | Running app, synthetic demo data |
-| `screenshots/advisor-mobile.png` | Advisor at 390px | Running app, synthetic demo data |
+| `screenshots/dashboard.png` | Dashboard command center | Deployed app, synthetic demo data |
+| `screenshots/assessments.png` | Assessment history and feedback | Deployed app, synthetic demo data |
+| `screenshots/career-gap.png` | Skill gaps and readiness | Deployed app, synthetic demo data |
+| `screenshots/roadmap.png` | Learning roadmap | Deployed app, synthetic demo data |
+| `screenshots/advisor.png` | Grounded advisor with cited sources | Deployed app, synthetic demo data |
+| `screenshots/advisor-mobile.png` | Advisor at 390px | Deployed app, synthetic demo data |
 
 ## Screenshots
 
-Screenshots were captured on 2026-10-27 from the running React client and FastAPI backend using a
-disposable SQLite database. The demo accounts, profile, resume, mentors and companies are
-synthetic (`demo.student@example.com` and example organizations). No real user records, session
-cookies, tokens, credentials or private resumes are shown. The records are not a claim about a
-hosted deployment.
+Screenshots were captured on 2026-12-07 from the deployed Vercel frontend (app commit `e6e0b49`)
+against the hosted API and its seeded synthetic demo accounts. The demo people, profiles and companies are synthetic. No real
+user records, session cookies, tokens, passwords or private resumes are shown. The deployment is a
+demonstration; the screenshots do not imply production support or uptime.
 
 ## Social preview
 

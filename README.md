@@ -63,16 +63,17 @@ and organisations are synthetic. Do not enter real personal data into the hosted
 
 ## Screenshots
 
-These are real screenshots of the running application, captured with a disposable SQLite database
-and synthetic demo records. No real user data, cookies or credentials are shown.
+These are real screenshots of the deployed application, captured with the seeded synthetic demo
+accounts. No real user data, cookies, passwords or credentials are shown. The records are
+synthetic and are not a claim about real students or employers.
 
 <p align="center">
-  <a href="docs/assets/screenshots/dashboard.png"><img src="docs/assets/screenshots/dashboard.png" alt="CareerGraph AI dashboard with profile, target career, readiness and learning roadmap cards" width="100%"></a>
+  <a href="docs/assets/screenshots/dashboard.png"><img src="docs/assets/screenshots/dashboard.png" alt="CareerGraph AI dashboard command center with readiness, target career, roadmap, evidence and mentorship panels" width="100%"></a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/assets/screenshots/resume.png"><img src="docs/assets/screenshots/resume.png" alt="Resume analysis with extracted skills awaiting review" width="100%"></a></td>
+    <td width="50%"><a href="docs/assets/screenshots/assessments.png"><img src="docs/assets/screenshots/assessments.png" alt="Assessment history with deterministic scores and per-skill feedback" width="100%"></a></td>
     <td width="50%"><a href="docs/assets/screenshots/career-gap.png"><img src="docs/assets/screenshots/career-gap.png" alt="Career gap analysis showing deterministic readiness and missing skills" width="100%"></a></td>
   </tr>
   <tr>
@@ -397,6 +398,10 @@ The current application-code verification (2026-12-07) recorded:
 - The production demo database was seeded after an explicit dry-run review: 10 students, 5 alumni,
   15 profiles, 10 assessments, 10 roadmaps and 6 mentorships, with 3 pre-existing non-demo users
   preserved. A second dry-run confirmed idempotency (`created=0`, all demo accounts reused).
+- The final deployed frontend and API were live-verified against all 10 seeded students and 5 seeded
+  alumni: every account loaded its dashboard and role-appropriate routes with **0 failures, 0
+  unexpected console/network errors and no layout overflow**. Student 1 also exercised the real
+  sign-in form, a cited advisor answer, the mobile drawer, reload persistence and logout.
 
 The earlier pre-redesign release QA pass also recorded 115/115 student/alumni checks, 38/38 advisor
 checks, 68/68 responsive checks and 0 axe-core WCAG A/AA violations across 16 page states. The former

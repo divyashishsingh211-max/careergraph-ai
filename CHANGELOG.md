@@ -16,11 +16,16 @@ service.
 - Refreshed the design tokens, typography, public pages and every authenticated page; fixed two
   WCAG AA contrast issues found by axe-core.
 - Added 9 app-shell tests. The current suite records 83 frontend tests across 13 files.
+- Logout now names the sign-in page as its destination instead of racing the protected-route guard,
+  which had made the post-logout URL depend on render ordering.
 - Seeded the hosted Neon production branch after a reviewed dry-run and explicit owner approval:
   10 students, 5 alumni, 15 profiles, 10 assessments, 10 roadmaps and 6 mentorships, with existing
   non-demo accounts preserved. Credentials remain local and gitignored.
+- Live-verified the deployed frontend and API against all 15 seeded accounts with no functional,
+  console, network or layout failures: dashboards, role-specific routes, a cited advisor answer,
+  mobile drawer, reload persistence and logout.
 - Updated the README, demonstration runbook, deployment and testing documentation, plus fresh
-  screenshots of the redesigned interface.
+  screenshots of the redesigned interface captured from that deployment.
 
 ### Occupation intelligence, learning guidance and hardening
 

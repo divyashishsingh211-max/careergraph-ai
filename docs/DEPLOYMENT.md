@@ -15,12 +15,17 @@ starts the API. Treat it as a demonstration, not a production SLA.
 | API documentation | <https://careergraph-ai-api-3f1w.onrender.com/docs> |
 | Database | Neon PostgreSQL, `production` branch |
 
-- Render was configured to deploy the `main` branch automatically. The hosted instance was previously verified on 2026-12-06;
-  later commits trigger a new Render deploy.
+- Render deploys the `main` branch automatically. The hosted stack was live-verified on 2026-12-07
+  against app commit `e6e0b49`: all 10 seeded student accounts and 5 seeded alumni accounts loaded
+  their dashboards and role-appropriate routes with no functional, console, network or layout
+  failures. Later commits trigger a new Render deploy.
 - The Vercel project is currently deployed with the Vercel CLI from `frontend/`. GitHub
   auto-connect failed during setup, so a push does **not** create a Vercel deployment until Git
-  integration is connected. If it is connected, set Root Directory `frontend`, framework Vite,
-  install command `npm ci`, build command `npm run build` and output directory `dist`.
+  integration is connected. Because the CLI deploy already runs from `frontend/`, the project's
+  Root Directory is left automatic; setting it to `frontend` as well makes the CLI look for
+  `frontend/frontend` and fails. If Git integration is connected later, set Root Directory
+  `frontend`, framework Vite, install command `npm ci`, build command `npm run build` and output
+  directory `dist`.
 - `VITE_API_URL` is the API origin only
   (`https://careergraph-ai-api-3f1w.onrender.com`, no `/api` suffix), and `CORS_ORIGINS` contains
   only `https://careergraph-ai-ten.vercel.app`.
@@ -186,7 +191,9 @@ merging schema changes, and keep the pooled/unpooled pair on the same database.
 
 Vercel project:
 
-- Root Directory `frontend`, framework Vite;
+- Root Directory automatic while deploying from `frontend/` with the CLI; set it to `frontend` only
+  if Git integration needs the repository root as the upload root;
+- framework Vite;
 - install `npm ci`, build `npm run build`, output `dist`;
 - `VITE_API_URL` set to the Render origin only (no `/api`);
 - SPA rewrite to `index.html` and the headers in `frontend/vercel.json`.

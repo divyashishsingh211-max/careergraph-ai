@@ -157,6 +157,23 @@ The redesigned interface was verified on 2026-12-07 with Playwright Core and hea
 - axe-core scan using WCAG 2 A/AA rules: **0 reported violations** after fixing two contrast issues
   on the profile page (selected-role chip and alumni availability helper text).
 
+The final hosted deployment was also verified on 2026-12-07 against app commit `e6e0b49` and Vercel
+deployment `dpl_7RkvSSwZ8vrA9RUqdkioTaSGGUSF`:
+
+- all 10 seeded student accounts and 5 seeded alumni accounts signed in, loaded the data-driven
+  dashboard with exactly four metric tiles, and visited their role-appropriate routes with a
+  non-empty `h1`;
+- student 1 used the real sign-in form, asked a cited advisor question, opened the mobile drawer at
+  390px, reloaded the dashboard, logged out and confirmed that a protected route redirects to
+  `/login`;
+- students 2-10 and alumni 1-5 used fresh API sessions to sweep profile, resume, skill gap, roadmap,
+  assessments, mentorship and (for students) verification and advisor pages; alumni checked their
+  requests and profile;
+- the sweep recorded **0 failures, 0 unexpected console/page errors, 0 401/403/429/5xx responses and
+  no horizontal overflow** at 1440px. Requests were paced to stay inside the hosted per-IP limits;
+- the `/verification` page was checked for structure only; live GitHub evidence remains dependent on
+  GitHub's unauthenticated rate limit.
+
 An earlier pre-redesign Chrome-only release QA pass was performed against a throwaway SQLite
 database and the Vite dev server using synthetic accounts:
 
