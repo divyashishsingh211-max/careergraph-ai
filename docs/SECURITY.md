@@ -163,3 +163,10 @@ There is no bug-bounty program or response-time guarantee.
 - [MCP server](MCP.md)
 - [Testing](TESTING.md)
 - [Contributing](../CONTRIBUTING.md)
+
+### Upload size enforcement
+
+The resume extractor reads at most 10 MiB plus one byte from the already-spooled
+`UploadFile` before rejecting oversized files. Multipart parsing happens before
+this application-level check; configure an ingress or reverse-proxy request body
+limit as well to limit resources used before the route is reached.

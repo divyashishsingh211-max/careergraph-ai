@@ -12,7 +12,7 @@ import PasswordInput from '../components/PasswordInput'
 import { useAuth } from '../hooks/useAuth'
 
 export default function LoginPage() {
-  const { login, loading } = useAuth()
+  const { login, loading, error: sessionError } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({ email: '', password: '' })
@@ -47,9 +47,9 @@ export default function LoginPage() {
           <p className="auth-subheading">Continue to your career dashboard.</p>
 
           <div className="card">
-            {error && (
+            {(error || sessionError) && (
               <div className="alert alert-error" role="alert" style={{ marginBottom: '1.15rem' }}>
-                {error}
+                {error || sessionError}
               </div>
             )}
 

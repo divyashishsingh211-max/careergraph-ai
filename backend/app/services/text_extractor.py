@@ -157,7 +157,9 @@ async def validate_and_extract_text(file: UploadFile) -> Tuple[str, str, int]:
             detail=f"Unsupported file format '{extension}'. Allowed formats: .pdf, .docx, .txt",
         )
 
-    content = await file.read()
+    # UploadFile is already spooled by multipart parsing. Bound the additional
+    # in-memory copy before inspecting or parsing the file.
+    content = await file.read(MAX_FILE_SIZE + 1)
     file_size = len(content)
 
     if file_size == 0:
@@ -169,7 +171,7 @@ async def validate_and_extract_text(file: UploadFile) -> Tuple[str, str, int]:
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File size exceeds the 10 MB limit ({file_size / (1024 * 1024):.2f} MB).",
+            detail="File size exceeds the 10 MB limit.",
         )
 
     # Reject files whose bytes do not match their claimed container type.

@@ -38,8 +38,8 @@ The deterministic career logic remains authoritative. The optional language mode
 retrieved evidence, but it cannot change stored skills, a readiness score or a roadmap order. Its
 answer is validated for citations and links, not for factual truth.
 
-**Project status:** live public demonstration plus a local-development release; backend, frontend
-and live PostgreSQL + Neo4j integration checks are wired in CI. The hosted demo runs on free tiers,
+**Project status:** local-development release with a hosted demonstration; backend, frontend
+and PostgreSQL + Neo4j integration checks are configured in CI. The hosted demo runs on free tiers,
 can cold-start, and has no uptime guarantee. See [Live demo](#live-demo) and the
 [honest limitations](#limitations-and-security).
 
@@ -49,11 +49,10 @@ can cold-start, and has no uptime guarantee. See [Live demo](#live-demo) and the
 - API health: <https://careergraph-ai-api-3f1w.onrender.com/health>
 - API documentation: <https://careergraph-ai-api-3f1w.onrender.com/docs>
 
-The frontend is on Vercel, the FastAPI backend is on Render's free plan, and the database is a Neon
-PostgreSQL production branch. The API can take tens of seconds to wake after idle. OpenRouter is
-not configured, so the advisor uses its deterministic cited fallback; GitHub verification can
-return `503` when GitHub's unauthenticated rate limit is exhausted. Synthetic verification accounts
-were removed after testing.
+The documented deployment uses Vercel, Render and Neon PostgreSQL. Verify current deployment
+health and configuration before presenting: the API can take tens of seconds to wake after idle.
+If no OpenRouter key is configured, the advisor uses its deterministic cited fallback. GitHub
+verification can return `503` when GitHub’s unauthenticated rate limit is exhausted.
 
 ## Screenshots
 

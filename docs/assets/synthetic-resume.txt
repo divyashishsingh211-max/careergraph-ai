@@ -1,0 +1,16 @@
+Aarav Example
+Synthetic demonstration resume — not a real person
+
+PROFILE
+Computer science student interested in backend development and data analysis.
+
+SKILLS
+Python, SQL, PostgreSQL, FastAPI, REST APIs, Git, Docker, Pandas, HTML and CSS.
+
+PROJECTS
+Built a Python FastAPI service with PostgreSQL and REST APIs. Used Git for
+version control and Docker for local development. Analysed a synthetic dataset
+with Pandas and SQL and created an accessible HTML and CSS dashboard.
+
+EDUCATION
+Bachelor of Technology in Computer Science, expected 2027.

@@ -35,3 +35,20 @@ describe('formatApiError', () => {
     expect(formatApiError({}, 'Fallback text')).toBe('Fallback text')
   })
 })
+
+describe('expired-session interceptor', () => {
+  it('does not clear a newer session when an old request returns 401', async () => {
+    const { default: api } = await import('./api')
+    localStorage.setItem('cg_token', 'new-token')
+    localStorage.setItem('cg_user', '{"email":"new@example.com"}')
+    const error = {
+      response: { status: 401 },
+      config: { url: '/profile/me', headers: { Authorization: 'Bearer old-token' } },
+    }
+    const rejected = api.interceptors.response.handlers[0].rejected
+    await expect(rejected(error)).rejects.toBe(error)
+    expect(localStorage.getItem('cg_token')).toBe('new-token')
+    expect(localStorage.getItem('cg_user')).toContain('new@example.com')
+    localStorage.clear()
+  })
+})

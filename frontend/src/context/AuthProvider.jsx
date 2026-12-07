@@ -11,14 +11,9 @@ import { AuthContext } from '../context/AuthContext'
 import { authAPI, formatApiError } from '../services/api'
 
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem('cg_user')
-      return stored ? JSON.parse(stored) : null
-    } catch {
-      return null
-    }
-  })
+  // Never trust a cached user snapshot as proof of authentication. The API
+  // must validate the token before a restored session becomes authenticated.
+  const [user, setUser] = useState(null)
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -30,28 +25,35 @@ export default function AuthProvider({ children }) {
     }
   })
 
-  // Verify and refresh the session on mount if a token exists.
+  // Ignore stale responses if logout or another login replaced this token.
   useEffect(() => {
     const token = localStorage.getItem('cg_token')
-    if (!token) return
-
-    authAPI
-      .me()
+    if (!token) {
+      localStorage.removeItem('cg_user')
+      return
+    }
+    let active = true
+    const isCurrent = () => active && localStorage.getItem('cg_token') === token
+    authAPI.me()
       .then((res) => {
-        const freshUser = res.data
-        setUser(freshUser)
-        localStorage.setItem('cg_user', JSON.stringify(freshUser))
+        if (!isCurrent()) return
+        setUser(res.data)
+        localStorage.setItem('cg_user', JSON.stringify(res.data))
       })
       .catch((err) => {
+        if (!isCurrent()) return
+        localStorage.removeItem('cg_user')
+        setUser(null)
         if (err.response?.status === 401) {
           localStorage.removeItem('cg_token')
-          localStorage.removeItem('cg_user')
-          setUser(null)
+        } else {
+          setError('Could not verify your session. Check the connection and sign in again.')
         }
       })
       .finally(() => {
-        setInitialCheckDone(true)
+        if (active) setInitialCheckDone(true)
       })
+    return () => { active = false }
   }, [])
 
   const login = useCallback(async (email, password) => {

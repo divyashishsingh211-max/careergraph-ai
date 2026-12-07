@@ -59,7 +59,11 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       const url = error.config?.url || ''
       // Do not clear credentials or force reload if the user is attempting to log in or register
-      if (!url.includes('/auth/login') && !url.includes('/auth/register')) {
+      const requestToken = error.config?.headers?.Authorization
+      const currentToken = localStorage.getItem('cg_token')
+      // An old request must not sign out a newly authenticated session.
+      if (!url.includes('/auth/login') && !url.includes('/auth/register') &&
+          currentToken && requestToken === `Bearer ${currentToken}`) {
         localStorage.removeItem('cg_token')
         localStorage.removeItem('cg_user')
         if (typeof window !== 'undefined' && window.location.pathname !== '/login') {

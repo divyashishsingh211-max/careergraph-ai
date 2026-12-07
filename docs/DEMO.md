@@ -20,7 +20,7 @@ not share or commit it. A fresh database produces 10 students, 5 alumni, 10
 assessment attempts, 10 roadmaps and 6 mentorship requests. Existing matching
 accounts are skipped, not repaired. A re-run does not duplicate records.
 Seeder-created accounts have profiles but no uploaded resumes: use a synthetic
-PDF, DOCX or TXT file of your own for the upload portion.
+[sample synthetic TXT resume](assets/synthetic-resume.txt) for the upload portion, or supply your own synthetic PDF, DOCX or TXT file.
 
 ## Suggested examiner walkthrough
 
